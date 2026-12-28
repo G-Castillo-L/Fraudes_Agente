@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <style>
+    body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 14px; background: #faf7fa; color: #1f1f1f; }
+    .hdr { background: #78256f; color: #fff; padding: 12px 14px; border-radius: 8px; margin-bottom: 14px; }
+    .hdr h2 { margin: 0; font-size: 15px; }
+    .hdr p { margin: 4px 0 0; font-size: 11px; opacity: 0.9; }
+    .card { background: #fff; border: 1px solid #d9c8d7; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+    label { display: block; font-size: 11px; font-weight: 700; color: #3f203f; margin-bottom: 4px; }
+    select, button { width: 100%; padding: 8px 10px; border-radius: 6px; font-size: 13px; box-sizing: border-box; }
+    select { border: 1px solid #d9c8d7; margin-bottom: 10px; background: #fff; }
+    button { background: #c62862; color: #fff; border: none; font-weight: 700; cursor: pointer; }
+    button:hover { background: #78256f; }
+    button:disabled { background: #b89fb5; cursor: not-allowed; }
+    .status { font-size: 12px; margin-top: 10px; padding: 8px; border-radius: 6px; display: none; }
+    .ok { display: block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .err { display: block; background: #fde8ef; color: #9b1c47; border: 1px solid #f5b6cb; }
+    .note { font-size: 11px; color: #7e7e7e; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <h2>🛡️ Consola Forense SHIELD V2</h2>
+    <p>Solo casos ALTO y MEDIO dictaminados por el agente</p>
+  </div>
+
+  <div class="card">
+    <label for="fecha">Fecha de Proceso</label>
+    <select id="fecha"></select>
+
+    <label for="batch">Batch</label>
+    <select id="batch"><option value="TODOS">TODOS</option></select>
+
+    <button id="btnCargar" onclick="cargar()">🔄 Cargar Evidencia desde BigQuery</button>
+    <div id="status" class="status"></div>
+  </div>
+
+  <div class="card note">
+    <b>Nota operativa:</b> Las pestañas <b>02 a 07</b> se actualizan al instante con las transacciones B24/POS, bitácoras 360 y grafo BFS del filtro elegido.
+  </div>
+
+  <script>
+    google.script.run.withSuccessHandler(function(res) {
+      const fSel = document.getElementById('fecha');
+      const bSel = document.getElementById('batch');
+      fSel.innerHTML = '';
+      (res.fechas || []).forEach(f => {
+        const o = document.createElement('option');
+        o.value = f; o.textContent = f; fSel.appendChild(o);
+      });
+      bSel.innerHTML = '';
+      (res.batches || ['TODOS']).forEach(b => {
+        const o = document.createElement('option');
+        o.value = b; o.textContent = b; bSel.appendChild(o);
+      });
+    }).getFiltrosDisponibles();
+
+    function cargar() {
+      const btn = document.getElementById('btnCargar');
+      const st = document.getElementById('status');
+      const fecha = document.getElementById('fecha').value;
+      const batch = document.getElementById('batch').value;
+      if (!fecha) {
+        st.className = 'status err';
+        st.textContent = 'No hay fechas disponibles en 00_Bandeja_Dictamenes.';
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = '⏳ Consultando BigQuery...';
+      st.className = 'status';
+      google.script.run
+        .withSuccessHandler(function(r) {
+          btn.disabled = false;
+          btn.textContent = '🔄 Cargar Evidencia desde BigQuery';
+          st.className = 'status ' + (r.ok ? 'ok' : 'err');
+          st.textContent = r.msg;
+        })
+        .withFailureHandler(function(e) {
+          btn.disabled = false;
+          btn.textContent = '🔄 Cargar Evidencia desde BigQuery';
+          st.className = 'status err';
+          st.textContent = 'Error: ' + e.message;
+        })
+        .cargarEvidenciaDesdeBQ(fecha, batch);
+    }
+  </script>
+</body>
+</html>
