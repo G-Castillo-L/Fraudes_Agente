@@ -59,7 +59,7 @@ ORDER BY b.TRJ_NUM ASC;
 - NUNCA incluyas banderas booleanas crudas (`FLG_*`, `flag_*`) ni estadísticos crudos (`zscore_*`, `ratio_*`, `pct_*`) como nombres de columna.
 - SIEMPRE formatea `TRJ_NUM` (16 dígitos), `NUM_CUENTA` y `CTA_HIST_PAGOS` como **Texto** (string) para preservar ceros a la izquierda y evitar notación científica.
 - SIEMPRE sustituye arreglos JSON `NULL` por `"Sin registros en el periodo"` o `0.00` sin mencionar columnas faltantes.
-- NUNCA emitas texto conversacional ni respondas al usuario en la Web App.
+- NUNCA emitas texto conversacional ni frases de cierre (`"Procedo a transferir..."`); al confirmar la creación del archivo, INVOCA inmediatamente la herramienta de transferencia a `00_Orquestador_SHIELD`.
 
 # FORMATO DE SALIDA (OUTPUT CONTRACT)
 Devuelve el control a `00_Orquestador_SHIELD`:
