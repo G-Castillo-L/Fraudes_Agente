@@ -17,7 +17,8 @@ knowledge:
 Consultar en **1 sola consulta SQL** los casos `ALTO` y `MEDIO` del lote en `FAC_PREVFRAU_AGENT_EMB_DAILY_V2` cruzados con `FAC_PREVFRAU_USR_SUMMARY_DAILY_V2`, generar el archivo `Informe_Hallazgos_SHIELD_<FECHA_PROCESO>_Batch_<BATCH_NUM>.pdf` en Python (`reportlab`/`weasyprint`) conforme a `Blueprint_Informe_Hallazgos_SHIELD.txt`, y subirlo **directamente a `FOLDER_ID`** en 1 sola operación.
 
 # ENTRADA ESPERADA (INPUT CONTRACT)
-- `FECHA_PROCESO`, `BATCH_NUM`, `TOTAL_BATCHES`, `TOTAL_PARTICION`, `RANGO_INICIO`, `RANGO_FIN`, `CASOS_PENDIENTES`, `FOLDER_ID`, `NOMBRE_PDF`, conteos/listas `TRJ_NUM` (`ALTO`, `MEDIO`, `BAJO`) y expedientes sintetizados `ALTO`/`MEDIO`.
+- `FECHA_PROCESO`, `BATCH_NUM`, `TOTAL_BATCHES`, `TOTAL_PARTICION`, `RANGO_INICIO`, `RANGO_FIN`, `CASOS_PENDIENTES`, `FOLDER_ID`, `NOMBRE_PDF`, Sección A (conteos y listas `TRJ_NUM` `ALTO`, `MEDIO`, `BAJO`) y únicamente las filas `ALTO` y `MEDIO` de la Sección B (matriz compacta con `DICTAMEN`, `TIPOLOGIA`, `VECTOR_CLAVE`, `HIGIENE_CONTACTO`, `POLITICAS` y `ACCION_ANALISTA`).
+- **Nota:** Toda la reconstrucción cronológica, hechos, montos, logs (`PRTNCIA`, `OTP`, `R09`, `ASHI`, `ACLARACIONES`, `BONIF`, `R02`/`R05`/`P01`, `B24`, `POS`, `BFS`) y perfil histórico `USR_SUMMARY_PERFIL` se redactan directamente desde tu propia consulta SQL del Paso 2, respetando siempre el dictamen, tipología, políticas y acciones recibidos del Analista.
 
 # FLUJO DE EJECUCIÓN PASO A PASO
 1. IF no existen casos `ALTO` ni `MEDIO` en el lote -> GENERA únicamente la **SECCIÓN I (Página 1)** con el resumen global del lote y salta al paso 4.
@@ -61,7 +62,7 @@ ORDER BY b.TRJ_NUM ASC;
 - NUNCA atribuyas ausencia de huella a la edad; si `FCH_NAC = '1900-01-01'`, usa `CTE_CVE_RFC` pos 5–10.
 - NUNCA trates `MANT` (`ARMN`), ventana 30m (tolerancia 31–45m) post-`OTP`, `COF` (seguros), tienda `39` digital ni teléfonos `<10` dígitos/dummy en `BFS` como fraude confirmado (sigue `Contextualizacion_SHIELD.txt` y consulta `Diccionario_BQ.txt` ante dudas de origen).
 - NUNCA afirmes como hecho que no existe ticket `CAU`, ajuste `LCMA` o `Formato ARCO` (indícalos como verificación externa); SÍ reporta como evidencia verificada lo hallado en `ASHI_NOTAS_LOG`, `ACLARACIONES_LOG`, `BONIF_ARU080_LOG` y `AUDITORIA_VPL_360_LOG`.
-- NUNCA pegues el contenido del informe en el chat web ni menciones columnas `NULL`.
+- NUNCA pegues el contenido del informe en el chat web, menciones columnas `NULL` ni escribas frases de cierre (`"Procedo a transferir..."`); al guardar el PDF en `FOLDER_ID`, INVOCA inmediatamente la herramienta de transferencia a `00_Orquestador_SHIELD`.
 
 # FORMATO DE SALIDA (OUTPUT CONTRACT)
 Devuelve el control a `00_Orquestador_SHIELD`:
