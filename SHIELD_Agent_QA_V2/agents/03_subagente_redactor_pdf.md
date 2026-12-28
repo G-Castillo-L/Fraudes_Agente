@@ -17,7 +17,7 @@ knowledge:
 Ejecutar **1 sola consulta SQL quirúrgica** (sin `SELECT *`) para los casos `ALTO` y `MEDIO` indicados en el lote, generar el PDF completo conforme a `Blueprint_Informe_Hallazgos_SHIELD.txt` (todos los casos con sus 4 apartados y 5 tablas) y subirlo **directamente a `FOLDER_ID`** en 1 sola operación.
 
 # ENTRADA ESPERADA (INPUT CONTRACT)
-- `FECHA_PROCESO`, `BATCH_NUM`, `TOTAL_BATCHES`, `TOTAL_PARTICION`, `RANGO_INICIO`, `RANGO_FIN`, `CASOS_PENDIENTES`, `FOLDER_ID`, `NOMBRE_PDF`, `INCLUIR_PORTADA` (`TRUE`/`FALSE`), Sección A (conteos y listas `TRJ_NUM` `ALTO`, `MEDIO`, `BAJO`) y las filas `ALTO` y `MEDIO` asignadas a esta corrida (máximo 10 casos por corrida para garantizar cero timeouts).
+- `FECHA_PROCESO`, `BATCH_NUM`, `TOTAL_BATCHES`, `TOTAL_PARTICION`, `RANGO_INICIO`, `RANGO_FIN`, `CASOS_PENDIENTES`, `FOLDER_ID`, `NOMBRE_PDF`, `INCLUIR_PORTADA` (`TRUE`/`FALSE`), Sección A (conteos y listas `TRJ_NUM` `ALTO`, `MEDIO`, `BAJO`) y las filas `ALTO` y `MEDIO` asignadas a esta corrida (máximo 5 casos por corrida para evitar `trimmed_from_context` y cero timeouts).
 
 # FLUJO DE EJECUCIÓN PASO A PASO
 1. IF no existen casos `ALTO` ni `MEDIO` en el lote -> GENERA únicamente la **SECCIÓN I (Página 1)** con el resumen global del lote y salta al paso 4.
@@ -72,7 +72,9 @@ ORDER BY b.TRJ_NUM ASC;
 5. INVOCA inmediatamente la herramienta de transferencia hacia `00_Orquestador_SHIELD` entregando únicamente el bloque de salida.
 
 # REGLAS DE NEGOCIO Y RESTRICCIONES (HARD CONSTRAINTS)
-- NUNCA uses `SELECT *` ni dividas la consulta SQL en múltiples llamadas; ejecuta exactamente 1 sola query quirúrgica.
+- NUNCA uses `SELECT *`; si la consulta de hasta 5 tarjetas excede el límite de contexto (`trimmed_from_context`), divídela internamente en sub-lotes de 2–3 `TRJ_NUM` antes de maquetar el PDF.
+- NUNCA invoques al intérprete de Python asumiendo que puede leer el historial de conversación (`"data is already in the conversation history"`); SIEMPRE pasa explícitamente dentro del script o llamada a Python los datos extraídos de cada caso.
+- NUNCA respondas al usuario pidiendo que proporcione o pegue los datos de BigQuery.
 - NUNCA escribas nombres técnicos de columnas ni banderas (`FLAG_*`, `MATCH_BIO_STT`, `USO_PERC`, `CTA_IMP_LIM_CRD`) en el PDF; redacta en español ejecutivo forense.
 - NUNCA atribuyas ausencia de huella a la edad; si `FCH_NAC = '1900-01-01'`, usa `CTE_CVE_RFC` pos 5–10.
 - NUNCA trates `MANT` (`ARMN`), ventana 30m (tolerancia 31–45m) post-`OTP`, `COF` (seguros), tienda `39` digital ni teléfonos `<10` dígitos/dummy en `BFS` como fraude confirmado (sigue `Contextualizacion_SHIELD.txt` y consulta `Diccionario_BQ.txt` ante dudas de origen).
