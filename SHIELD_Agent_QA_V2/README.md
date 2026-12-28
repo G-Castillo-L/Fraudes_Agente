@@ -9,8 +9,8 @@ Repositorio de control de versiones para la configuración, conectores, base de 
 | **Orquestador** | `00_Orquestador_SHIELD` | `prompts/00_orquestador_shield_bq_v2.md` | Gemini 4 Argón | `DB DC BQ crp pro dig ge`, `drive`, `gmail` | `Contextualizacion_SHIELD.txt`, `Politicas_&_Procedimientos_Negocio_SHIELD.txt`, `Blueprint_Informe_Hallazgos_SHIELD.txt`, `Diccionario_BQ.txt` |
 | **Subagente 1 (Validador)** | `01_Subagente_Validador` | `prompts/01_subagente_validador.md` | Gemini 4 Argón | `DB DC BQ crp pro dig ge` | `Contextualizacion_SHIELD.txt`, `Diccionario_BQ.txt` |
 | **Subagente 2 (Analista)** | `02_Subagente_Analista` | `prompts/02_subagente_analista.md` | Gemini 4 Argón | `DB DC BQ crp pro dig ge` | `Contextualizacion_SHIELD.txt`, `Politicas_&_Procedimientos_Negocio_SHIELD.txt`, `Diccionario_BQ.txt` |
-| **Subagente 3 (Constructor Excel)** | `03_Subagente_Constructor_Excel` | `prompts/03_subagente_constructor_excel.md` | Gemini 4 Argón | `DB DC BQ crp pro dig ge`, `drive` | `Contextualizacion_SHIELD.txt`, `Diccionario_BQ.txt` |
-| **Subagente 4 (Redactor PDF)** | `04_Subagente_Redactor_PDF` | `prompts/04_subagente_redactor_pdf.md` | Gemini 4 Argón | `DB DC BQ crp pro dig ge`, `drive` | `Blueprint_Informe_Hallazgos_SHIELD.txt`, `Contextualizacion_SHIELD.txt`, `Politicas_&_Procedimientos_Negocio_SHIELD.txt`, `Diccionario_BQ.txt` |
+| **Subagente 3 (Redactor PDF — Prioridad 1)** | `03_Subagente_Redactor_PDF` | `prompts/03_subagente_redactor_pdf.md` | Gemini 4 Argón | `DB DC BQ crp pro dig ge`, `drive` | `Blueprint_Informe_Hallazgos_SHIELD.txt`, `Contextualizacion_SHIELD.txt`, `Politicas_&_Procedimientos_Negocio_SHIELD.txt`, `Diccionario_BQ.txt` |
+| **Subagente 4 (Constructor Anexo Base — Prioridad 2)** | `04_Subagente_Constructor_Excel` | `prompts/04_subagente_constructor_excel.md` | Gemini 4 Argón | `drive` | `Contextualizacion_SHIELD.txt` |
 
 ## Tablas Físicas en BigQuery (V2)
 
