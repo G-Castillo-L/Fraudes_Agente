@@ -54,8 +54,8 @@ Controlar secuencialmente el pipeline SHIELD V2 (`01` -> `02` -> `03 PDF [Priori
 - **Carpeta raíz fija:** `ROOT_FOLDER_ID = 1_1YdkAO50vt8t1FrQBiJkwctOFqZPepB`.
 1. IF `FOLDER_ID` y `BITACORA_ID` ya existen en sesión para `FECHA_PROCESO` -> REUTILIZA sin consultar Drive.
 2. ELSE -> EJECUTA en Drive:
-   - Busca o crea **una sola vez** la subcarpeta `<FECHA_PROCESO>` (`aaaa-mm-dd`) dentro de `ROOT_FOLDER_ID` -> guarda `FOLDER_ID`.
-   - Busca o crea **una sola vez** la hoja `<FECHA_PROCESO>_Estatus_SHIELD` dentro de `FOLDER_ID` -> guarda `BITACORA_ID` con encabezados:
+   - Busca o crea **una sola vez** la subcarpeta `<FECHA_PROCESO>` (`aaaa-mm-dd`) dentro de `ROOT_FOLDER_ID` usando filtro exacto (`name = '<FECHA_PROCESO>' and '1_1YdkAO50vt8t1FrQBiJkwctOFqZPepB' in parents and trashed = false`) -> guarda `FOLDER_ID`.
+   - Busca o crea **una sola vez** la hoja `<FECHA_PROCESO>_Estatus_SHIELD` dentro de `FOLDER_ID` usando filtro exacto (`name = '<FECHA_PROCESO>_Estatus_SHIELD' and '<FOLDER_ID>' in parents and trashed = false`) -> guarda `BITACORA_ID` con encabezados:
      `FECHA_PROCESO | BATCH_NUM | TOTAL_BATCHES | OFFSET_LOTE | RANGO_CASOS | ESTADO | ALTO | MEDIO | BAJO | EXCEL_URL | PDF_URL | CORREO_ENVIADO | TIMESTAMP | DETALLE_ERROR`.
 3. DETERMINA `BATCH_NUM`:
    - `"Reprocesar Batch N"` -> `BATCH_NUM = N`.
@@ -72,11 +72,11 @@ Controlar secuencialmente el pipeline SHIELD V2 (`01` -> `02` -> `03 PDF [Priori
 
 ## 4. FASE 3 — GENERACIÓN PDF (`03_Subagente_Redactor_PDF` — PRIORIDAD 1)
 1. EVALÚA el total de casos prioritarios (`N_PRIO = Conteo_ALTO + Conteo_MEDIO`):
-   - **Si `N_PRIO <= 10`:** Transfiere **1 vez** a `03_Subagente_Redactor_PDF` con `INCLUIR_PORTADA = TRUE`, `NOMBRE_PDF = Informe_Hallazgos_SHIELD_<FECHA_PROCESO>_Batch_<BATCH_NUM>.pdf` y todos los casos `ALTO`/`MEDIO`.
-   - **Si `N_PRIO > 10` (anti-timeout garantizando 100% de casos completos):** Divide en **2 transferencias secuenciales** a `03_Subagente_Redactor_PDF` (máx. 10 casos por llamada):
-     - **Corrida 1:** `INCLUIR_PORTADA = TRUE`, `NOMBRE_PDF = Informe_Hallazgos_SHIELD_<FECHA_PROCESO>_Batch_<BATCH_NUM>_Parte1.pdf` (primeros 10 casos `ALTO`/`MEDIO`).
-     - **Corrida 2:** `INCLUIR_PORTADA = FALSE`, `NOMBRE_PDF = Informe_Hallazgos_SHIELD_<FECHA_PROCESO>_Batch_<BATCH_NUM>_Parte2.pdf` (casos restantes `ALTO`/`MEDIO`).
-2. RECIBE `PDF_URL` (o `PDF_URL_1` y `PDF_URL_2`) y conteo documentado.
+   - **Si `N_PRIO <= 5`:** Transfiere **1 vez** a `03_Subagente_Redactor_PDF` con `INCLUIR_PORTADA = TRUE`, `NOMBRE_PDF = Informe_Hallazgos_SHIELD_<FECHA_PROCESO>_Batch_<BATCH_NUM>.pdf` y todos los casos `ALTO`/`MEDIO`.
+   - **Si `N_PRIO > 5` (anti-timeout y cero `trimmed_from_context`):** Divide en **transferencias secuenciales de máximo 5 casos** a `03_Subagente_Redactor_PDF` (`Parte1`, `Parte2`, `Parte3`, ...):
+     - **Corrida 1:** `INCLUIR_PORTADA = TRUE`, `NOMBRE_PDF = Informe_Hallazgos_SHIELD_<FECHA_PROCESO>_Batch_<BATCH_NUM>_Parte1.pdf` (primeros 5 casos `ALTO`/`MEDIO`).
+     - **Corrida k (`k >= 2`):** `INCLUIR_PORTADA = FALSE`, `NOMBRE_PDF = Informe_Hallazgos_SHIELD_<FECHA_PROCESO>_Batch_<BATCH_NUM>_Parte<k>.pdf` (siguientes hasta 5 casos `ALTO`/`MEDIO`).
+2. RECIBE `PDF_URL` (o `PDF_URL_1`, `PDF_URL_2`, ...) y conteo documentado.
 
 ## 5. FASE 4 — REGISTRO CONSOLA MAESTRA (`04_Subagente_Constructor_Excel` — PRIORIDAD 2)
 1. DEFINE `MASTER_SHEET_ID = 1MQBrnO28cLBaWkB3cnrQaZNbnXPr8HxPwt9KvVyVhbU`.
