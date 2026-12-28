@@ -10,7 +10,7 @@ Repositorio de control de versiones para la configuración, conectores, base de 
 | **Subagente 1 (Validador)** | `01_Subagente_Validador` | `prompts/01_subagente_validador.md` | Gemini 4 Argón | `DB DC BQ crp pro dig ge` | `Contextualizacion_SHIELD.txt`, `Diccionario_BQ.txt` |
 | **Subagente 2 (Analista)** | `02_Subagente_Analista` | `prompts/02_subagente_analista.md` | Gemini 4 Argón | `DB DC BQ crp pro dig ge` | `Contextualizacion_SHIELD.txt`, `Politicas_&_Procedimientos_Negocio_SHIELD.txt`, `Diccionario_BQ.txt` |
 | **Subagente 3 (Redactor PDF — Prioridad 1)** | `03_Subagente_Redactor_PDF` | `prompts/03_subagente_redactor_pdf.md` | Gemini 4 Argón | `DB DC BQ crp pro dig ge`, `drive` | `Blueprint_Informe_Hallazgos_SHIELD.txt`, `Contextualizacion_SHIELD.txt`, `Politicas_&_Procedimientos_Negocio_SHIELD.txt`, `Diccionario_BQ.txt` |
-| **Subagente 4 (Constructor Anexo Base — Prioridad 2)** | `04_Subagente_Constructor_Excel` | `prompts/04_subagente_constructor_excel.md` | Gemini 4 Argón | `drive` | `Contextualizacion_SHIELD.txt` |
+| **Subagente 4 (Registrador Consola Maestra — Prioridad 2)** | `04_Subagente_Constructor_Excel` | `prompts/04_subagente_constructor_excel.md` | Gemini 4 Argón | `drive` | `Contextualizacion_SHIELD.txt` |
 
 ## Tablas Físicas en BigQuery (V2)
 
@@ -24,6 +24,7 @@ Repositorio de control de versiones para la configuración, conectores, base de 
 - **Carpeta Raíz:** `https://drive.google.com/drive/folders/1_1YdkAO50vt8t1FrQBiJkwctOFqZPepB`
 - **Subcarpeta por Día Auditado:** `aaaa-mm-dd` *(creada/resuelta una sola vez por `00_Orquestador_SHIELD`; `FOLDER_ID` reutilizado por `03` y `04` para escritura atómica directa)*.
 - **Bitácora de Control:** `<FECHA_PROCESO>_Estatus_SHIELD` *(ej. `2026-11-23_Estatus_SHIELD`)* — registra avance, conteos, enlaces y estado por lote (`COMPLETADO` / `ERROR` / `CANCELADO`).
+- **Consola Maestra SHIELD (Solo casos `ALTO` y `MEDIO`):** `https://docs.google.com/spreadsheets/d/1MQBrnO28cLBaWkB3cnrQaZNbnXPr8HxPwt9KvVyVhbU/edit` *(con `SHIELD_Consola_Maestra.gs` + `SHIELD_Sidebar.html` embebidos para cargar evidencia transaccional `02`–`07` desde BigQuery bajo demanda o en horario 7am–6pm)*.
 
 ## Prompt Starters (Operación y Seguridad)
 
