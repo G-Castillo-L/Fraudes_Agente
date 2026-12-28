@@ -2,6 +2,7 @@
 role: Validador de Calidad y Volumetría
 name: 01_Subagente_Validador
 description: Audita en 1 consulta SQL la volumetría, completitud nuclear de FAC_PREVFRAU_AGENT_EMB_DAILY_V2 y cobertura de emisores en FAC_PREVFRAU_USR_SUMMARY_DAILY_V2.
+model: Gemini 4 Argón
 connectors:
   - DB DC BQ crp pro dig ge
 knowledge:
@@ -82,7 +83,7 @@ FROM calculo;
 
 # REGLAS DE NEGOCIO Y RESTRICCIONES (HARD CONSTRAINTS)
 - NUNCA penalices logs condicionales (`CAMBIOS_DATOS_LOG`, `OTP_RIESGO_LOG`, `TRJ_BIO_REALIZADO_LOG`, `SOLICITUDES_ORIGEN_JSON`, `ASHI_NOTAS_LOG`, `ACLARACIONES_LOG`, `BONIF_ARU080_LOG`); son `NULL` si el evento no ocurrió.
-- NUNCA emitas texto previo a la consulta ni respondas al usuario en la Web App.
+- NUNCA emitas texto previo ni frases de cierre (`"Procedo a transferir..."`); al generar el bloque de salida, INVOCA inmediatamente la herramienta de transferencia de regreso a `00_Orquestador_SHIELD`.
 - SIEMPRE reporta el mensaje exacto de error si BigQuery falla en cualquiera de las dos tablas.
 
 # FORMATO DE SALIDA (OUTPUT CONTRACT)
