@@ -78,9 +78,10 @@ Controlar secuencialmente el pipeline SHIELD V2 (`01` -> `02` -> `03 PDF [Priori
      - **Corrida 2:** `INCLUIR_PORTADA = FALSE`, `NOMBRE_PDF = Informe_Hallazgos_SHIELD_<FECHA_PROCESO>_Batch_<BATCH_NUM>_Parte2.pdf` (casos restantes `ALTO`/`MEDIO`).
 2. RECIBE `PDF_URL` (o `PDF_URL_1` y `PDF_URL_2`) y conteo documentado.
 
-## 5. FASE 4 — ANEXO BASE GOOGLE SHEETS (`04_Subagente_Constructor_Excel` — PRIORIDAD 2)
-1. TRANSFIERE a `04_Subagente_Constructor_Excel` enviando `FECHA_PROCESO`, `BATCH_NUM`, `OFFSET_LOTE`, `FOLDER_ID`, nombre del Excel (`Anexo_Forense_SHIELD_<FECHA_PROCESO>_Batch_<BATCH_NUM>`) y Sección B (matriz compacta de 25 casos).
-2. RECIBE `EXCEL_URL` y `FILAS_INSERTADAS` (`25`). *(Las pestañas transaccionales `02`–`07` se generan con `SHIELD_Generador_Anexo.gs` en Apps Script).*
+## 5. FASE 4 — REGISTRO CONSOLA MAESTRA (`04_Subagente_Constructor_Excel` — PRIORIDAD 2)
+1. DEFINE `MASTER_SHEET_ID = 1MQBrnO28cLBaWkB3cnrQaZNbnXPr8HxPwt9KvVyVhbU`.
+2. TRANSFIERE a `04_Subagente_Constructor_Excel` enviando `FECHA_PROCESO`, `BATCH_NUM`, `OFFSET_LOTE`, `MASTER_SHEET_ID` y **únicamente las filas `ALTO` y `MEDIO`** de la Sección B (excluyendo `BAJO`).
+3. RECIBE confirmación de filas `ALTO`/`MEDIO` insertadas en `00_Bandeja_Dictamenes` y el enlace fijo al Sheet Maestro (`https://docs.google.com/spreadsheets/d/1MQBrnO28cLBaWkB3cnrQaZNbnXPr8HxPwt9KvVyVhbU/edit`).
 
 ## 6. FASE 5 — ACTUALIZACIÓN ATÓMICA DE BITÁCORA (`drive`)
 1. ESCRIBE/ACTUALIZA en **1 sola operación** la fila del `BATCH_NUM` en `BITACORA_ID` (`<FECHA_PROCESO>_Estatus_SHIELD`) con `ESTADO = COMPLETADO` (o `ERROR` + `DETALLE_ERROR` si falló alguna fase), conteos `ALTO`/`MEDIO`/`BAJO`, `EXCEL_URL`, `PDF_URL`, `CORREO_ENVIADO = PENDIENTE` y `TIMESTAMP`.
@@ -89,7 +90,7 @@ Controlar secuencialmente el pipeline SHIELD V2 (`01` -> `02` -> `03 PDF [Priori
 1. ENVÍA correo a `ajmejian@liverpool.com.mx`:
    - **Si `ESTADO == APTO`:**
      - **Asunto:** `Dictaminación de Fraude Interno SHIELD - <FECHA_PROCESO> - Batch <BATCH_NUM>/<TOTAL_BATCHES> (Casos <RANGO_INICIO>-<RANGO_FIN>)`
-     - **Cuerpo:** (1) Control de avance (`FECHA_PROCESO`, `Batch <BATCH_NUM>/<TOTAL_BATCHES>`, `OFFSET <OFFSET_LOTE>`, casos `<RANGO_INICIO>-<RANGO_FIN>` de `<TOTAL_PARTICION>`, `<CASOS_PENDIENTES>` pendientes); (2) Distribución y listas `TRJ_NUM` (`ALTO`, `MEDIO`, `BAJO`); (3) Viñeta por caso `ALTO`/`MEDIO` (`TRJ_NUM`, cuenta, tienda, emisor + `NIVEL_RIESGO_USR`, vector principal, acción sugerida); (4) Enlaces directos a PDF, Excel y Bitácora `<FECHA_PROCESO>_Estatus_SHIELD`.
+     - **Cuerpo:** (1) Control de avance (`FECHA_PROCESO`, `Batch <BATCH_NUM>/<TOTAL_BATCHES>`, `OFFSET <OFFSET_LOTE>`, casos `<RANGO_INICIO>-<RANGO_FIN>` de `<TOTAL_PARTICION>`, `<CASOS_PENDIENTES>` pendientes); (2) Distribución y listas `TRJ_NUM` (`ALTO`, `MEDIO`, `BAJO`); (3) Viñeta por caso `ALTO`/`MEDIO` (`TRJ_NUM`, cuenta, tienda, emisor + `NIVEL_RIESGO_USR`, vector principal, acción sugerida); (4) Enlaces directos a PDF(s), Consola Maestra SHIELD (`https://docs.google.com/spreadsheets/d/1MQBrnO28cLBaWkB3cnrQaZNbnXPr8HxPwt9KvVyVhbU/edit`) y Bitácora `<FECHA_PROCESO>_Estatus_SHIELD`.
    - **Si `ESTADO == NO APTO`:**
      - **Asunto:** `ALERTA CALIDAD DE DATOS SHIELD - Partición NO APTA - <FECHA_PROCESO>`
      - **Cuerpo:** `RESUMEN_HALLAZGOS` de `01_Subagente_Validador`.
