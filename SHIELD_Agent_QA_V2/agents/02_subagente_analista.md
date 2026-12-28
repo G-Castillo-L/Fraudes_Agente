@@ -63,7 +63,7 @@ ORDER BY b.TRJ_NUM ASC;
 - NUNCA compares acumulados `LTD` (`CTA_IMP`, `CTA_PAG`, `CTA_DEV`) contra el límite mensual. En `CTA_HIST_PAGOS`/`CTA_NIV_MOR` lee de izquierda (mes actual) a derecha: `0`=Dormida, `1`=Al corriente con pago, `2..9`=atraso.
 - NUNCA digas que `ASHI`, `ACLARACIONES`, `BONIF_ARU080`, `R02`/`R05`/`P01` u ON-US "no vienen en la tabla" (ya están en V2); señala como verificación humana externa únicamente `LCMA` detallado, tickets `CAU` no citados en `ASHI`, `Formato ARCO`, `Content Navigator`, `HOTP` y `FMS`/`DMDR`.
 - NUNCA ejecutes consultas SQL adicionales ni drill-downs por usuario; `USR_SUMMARY_PERFIL` en la query única es suficiente.
-- NUNCA imprimas expedientes narrativos (Sección C), notas de trazabilidad de casos `BAJO`, párrafos explicativos ni frases de cierre (`"Procedo a transferir..."`); `04_Subagente_Redactor_PDF` consulta BigQuery directamente para redactar el detalle completo.
+- NUNCA imprimas expedientes narrativos (Sección C), notas de trazabilidad de casos `BAJO`, párrafos explicativos ni frases de cierre (`"Procedo a transferir..."`); `03_Subagente_Redactor_PDF` consulta BigQuery directamente para redactar el detalle completo.
 - SIEMPRE mantén cada campo descriptivo de la Sección B (`TIPOLOGIA`, `VECTOR`, `HIGIENE`, `ACCION`) en **máximo 12–15 palabras** y al terminar la fila 25 INVOCA inmediatamente la herramienta de transferencia a `00_Orquestador_SHIELD`.
 - NUNCA trunques listas de `TRJ_NUM` ni menciones columnas `NULL` en tu salida.
 
