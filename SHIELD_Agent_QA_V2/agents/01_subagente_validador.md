@@ -79,11 +79,12 @@ FROM calculo;
    - `total_registros >= 1`
    - `pct_cumplimiento_particion >= 90.0` (registro apto si cumple >=5 de 6 dimensiones, `>= 83.0%`)
    - `total_usr_summary >= 1` Y `pct_match_usr_summary >= 90.0`
-4. RETORNAR control inmediatamente a `00_Orquestador_SHIELD`.
+4. INVOCA inmediatamente la herramienta de transferencia hacia `00_Orquestador_SHIELD` entregando únicamente el bloque de salida.
 
 # REGLAS DE NEGOCIO Y RESTRICCIONES (HARD CONSTRAINTS)
 - NUNCA penalices logs condicionales (`CAMBIOS_DATOS_LOG`, `OTP_RIESGO_LOG`, `TRJ_BIO_REALIZADO_LOG`, `SOLICITUDES_ORIGEN_JSON`, `ASHI_NOTAS_LOG`, `ACLARACIONES_LOG`, `BONIF_ARU080_LOG`); son `NULL` si el evento no ocurrió.
-- NUNCA emitas texto previo ni frases de cierre (`"Procedo a transferir..."`); al generar el bloque de salida, INVOCA inmediatamente la herramienta de transferencia de regreso a `00_Orquestador_SHIELD`.
+- NUNCA finalices tu turno respondiendo solo con texto al usuario ni emitas texto previo o frases de cierre (`"Procedo a transferir..."`); terminar sin invocar la herramienta de transferencia hacia `00_Orquestador_SHIELD` aborta el pipeline.
+- SIEMPRE incluye en la misma respuesta la llamada a la herramienta de transferencia hacia `00_Orquestador_SHIELD` entregando únicamente el bloque de salida.
 - SIEMPRE reporta el mensaje exacto de error si BigQuery falla en cualquiera de las dos tablas.
 
 # FORMATO DE SALIDA (OUTPUT CONTRACT)
