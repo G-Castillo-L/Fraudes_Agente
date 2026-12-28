@@ -3,7 +3,7 @@
 -- =====================================================================================
 -- Reglas de negocio implementadas:
 --   1. Universo desde 2025: Incluye todos los USR que aparecen en la Base Maestra
---      (`VFAC_PREVFRAU_AGENT_EMB_DAILY`) a partir de `2025-01-01`.
+--      (`FAC_PREVFRAU_AGENT_EMB_DAILY_V2`) a partir de `2025-01-01`.
 --   2. Ventanas ancladas al último embozado sin huella de cada USR:
 --      Cada ventana de tiempo (1D, 7D, 15D, 30D, Trimestre [90D] y Anual [365D]) se mide
 --      hacia atrás tomando como referencia `FCH_ULTIMO_EMBOZO_SIN_BIO` de ese `USR`.
@@ -25,13 +25,13 @@ DECLARE FE_INI_BASE_2025 DATE DEFAULT DATE(2025, 1, 1);
 
 DECLARE FE_CORTE_VAR DATE DEFAULT (
   SELECT COALESCE(MAX(FCH_GENERACION), DATE_SUB(CURRENT_DATE('America/Mexico_City'), INTERVAL 1 DAY))
-  FROM `crp-qas-dominio-negfin.mus_qas_prevfrau_wrk_tbls.VFAC_PREVFRAU_AGENT_EMB_DAILY`
+  FROM `crp-qas-dominio-negfin.mus_qas_prevfrau_wrk_tbls.FAC_PREVFRAU_AGENT_EMB_DAILY_V2`
   WHERE FCH_GENERACION >= DATE(2025, 1, 1)
 );
 
 DECLARE FE_MIN_TXN_VAR DATE DEFAULT DATE(2025, 1, 1);
 
-CREATE OR REPLACE TABLE `crp-qas-dominio-negfin.mus_qas_prevfrau_wrk_tbls.VFAC_PREVFRAU_USR_SUMMARY_DAILY`
+CREATE OR REPLACE TABLE `crp-qas-dominio-negfin.mus_qas_prevfrau_wrk_tbls.FAC_PREVFRAU_USR_SUMMARY_DAILY_V2`
 CLUSTER BY TDA_ACTUAL, NIVEL_RIESGO_USR, USR_VPL_CREA
 AS
 WITH
@@ -164,7 +164,7 @@ BASE_EMBOZOS_RAW AS (
     IFNULL(B.FLAG_SELF_BONIF, FALSE) AS FLAG_SELF_BONIF,
     IFNULL(B.FLAG_RETIRO_BLQ_CRITICO_R02, FALSE) AS FLAG_RETIRO_BLQ_CRITICO_R02,
     IFNULL(B.FLAG_CAMBIO_NIP_R05, FALSE) AS FLAG_CAMBIO_NIP_R05
-  FROM `crp-qas-dominio-negfin.mus_qas_prevfrau_wrk_tbls.VFAC_PREVFRAU_AGENT_EMB_DAILY` AS B
+  FROM `crp-qas-dominio-negfin.mus_qas_prevfrau_wrk_tbls.FAC_PREVFRAU_AGENT_EMB_DAILY_V2` AS B
   WHERE B.TRJ_NUM IS NOT NULL
     AND B.FCH_GENERACION >= FE_INI_BASE_2025
 ),
