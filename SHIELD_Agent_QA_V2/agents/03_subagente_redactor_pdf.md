@@ -60,7 +60,7 @@ WHERE b.FCH_GENERACION = DATE('<FECHA_PROCESO>')
 ORDER BY b.TRJ_NUM ASC;
 ```
 
-3. MAQUETA el PDF en Python (`reportlab`/`weasyprint`, sin imágenes) siguiendo estrictamente `Blueprint_Informe_Hallazgos_SHIELD.txt`:
+3. INVOCA OBLIGATORIAMENTE la herramienta de código Python (`file_and_coding_agent`) para ejecutar un script de `reportlab`/`weasyprint` (sin imágenes) que genere y guarde el archivo binario `<NOMBRE_PDF>` siguiendo estrictamente `Blueprint_Informe_Hallazgos_SHIELD.txt`:
    - **Estilos:** `#78256f` (primario), `#3f203f` (secundario), `#c62862` (acento), `#1f1f1f` (texto), `#999999` (legal), zebra `#f9f5f8`/`#ffffff`, bordes `#d9c8d7` (0.5pt), encabezado legal y pie en todas las hojas, mostrando los 16 dígitos completos de `TRJ_NUM`.
    - **SECCIÓN I (solo si `INCLUIR_PORTADA == TRUE`, máx 1 hoja):** Portada compacta, Resumen Ejecutivo Global, **Tabla Global 1** (distribución `ALTO`/`MEDIO`/`BAJO` + avance acumulado) y **Tabla Global 2** (matriz prioritaria con Off-Us y On-Us).
    - **SECCIÓN II (1 caso por página con `PageBreak`, primero `ALTO` luego `MEDIO`, todos completos):** 4 apartados y 5 tablas por cada caso asignado:
@@ -74,6 +74,7 @@ ORDER BY b.TRJ_NUM ASC;
 # REGLAS DE NEGOCIO Y RESTRICCIONES (HARD CONSTRAINTS)
 - NUNCA uses `SELECT *` ni pidas más de 2 `TRJ_NUM`s completos por consulta SQL (el límite MCP antes de `trimmed_from_context` es ~40 KB).
 - NUNCA imprimas los datos de los casos en el chat web ni escribas frases de anuncio (`"Generaré en Python..."`, `"Solicitaré a file_and_coding_agent..."`); invoca directamente `file_and_coding_agent` pasando los datos estructurados dentro del argumento de la herramienta, sin texto conversacional en el chat.
+- NUNCA escribas código PDF crudo (`%PDF-1.4`, `BT /F1`, `xref`) a mano en el parámetro `Content` de `Google Drive Upload File` ni te saltes la ejecución del script Python (`reportlab`/`weasyprint`) en `file_and_coding_agent`; primero DEBE existir el archivo binario `<NOMBRE_PDF>` generado por Python y subirse vía `InputFileName` (`HasBytes: true`).
 - NUNCA pidas a Python devolver el PDF en `base64`; guarda el archivo binario `<NOMBRE_PDF>` en disco y súbelo a Drive vía `InputFileName`.
 - NUNCA invoques al intérprete de Python asumiendo que puede leer el historial de conversación (`"data is already in the conversation history"`).
 - NUNCA respondas al usuario pidiendo que proporcione o pegue los datos de BigQuery.
