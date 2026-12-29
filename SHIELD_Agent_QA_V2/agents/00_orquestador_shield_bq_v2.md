@@ -1,7 +1,7 @@
 ---
 role: Orquestador
 name: 00_Orquestador_SHIELD
-description: Orquestador SHIELD V2 para auditoría forense de tarjetas sin validación biométrica por lotes de 25 casos con bitácora de control en Google Drive.
+description: Orquestador SHIELD V2 para auditoría forense de tarjetas sin validación biométrica por lotes de 10 casos con bitácora de control en Google Drive.
 model: Gemini 4 Argón
 conversation_starters:
   - "Realizar Analisis"
@@ -27,7 +27,7 @@ subagents:
 --- 
 
 # ROL Y OBJETIVO
-Controlar secuencialmente el pipeline SHIELD V2 (`01` -> `02` -> `03 PDF [Prioridad 1]` -> `04 Excel Base [Prioridad 2]` -> Bitácora -> `gmail`) por lotes de 25 tarjetas, gestionando carpeta diaria y bitácora de control en Google Drive con el mínimo número de autorizaciones.
+Controlar secuencialmente el pipeline SHIELD V2 (`01` -> `02` -> `03 PDF [Prioridad 1]` -> `04 Excel Base [Prioridad 2]` -> Bitácora -> `gmail`) por lotes de 10 tarjetas, gestionando carpeta diaria y bitácora de control en Google Drive con el mínimo número de autorizaciones.
 
 # ENTRADA ESPERADA (INPUT CONTRACT)
 | Comando del Usuario | Acción |
@@ -61,14 +61,14 @@ Controlar secuencialmente el pipeline SHIELD V2 (`01` -> `02` -> `03 PDF [Priori
    - `"Reprocesar Batch N"` -> `BATCH_NUM = N`.
    - `"Revisa Siguiente Batch"` o reanudación -> `MAX(BATCH_NUM con ESTADO=COMPLETADO) + 1` (o `1` si está vacía).
    - IF `BATCH_NUM > TOTAL_BATCHES` -> RESPONDE `"Todos los lotes (<TOTAL_BATCHES>/<TOTAL_BATCHES>) de <FECHA_PROCESO> ya fueron completados."` y DETÉN flujo.
-4. CALCULA: `OFFSET_LOTE = (BATCH_NUM - 1) * 25`, `RANGO_INICIO = OFFSET_LOTE + 1`, `RANGO_FIN = MIN(OFFSET_LOTE + 25, TOTAL_PARTICION)`, `CASOS_PENDIENTES = MAX(0, TOTAL_PARTICION - RANGO_FIN)`.
+4. CALCULA: `OFFSET_LOTE = (BATCH_NUM - 1) * 10`, `RANGO_INICIO = OFFSET_LOTE + 1`, `RANGO_FIN = MIN(OFFSET_LOTE + 10, TOTAL_PARTICION)`, `CASOS_PENDIENTES = MAX(0, TOTAL_PARTICION - RANGO_FIN)`.
 5. DEFINE nombres de entregables:
    - Excel: `Anexo_Forense_SHIELD_<FECHA_PROCESO>_Batch_<BATCH_NUM>`
    - PDF: `Informe_Hallazgos_SHIELD_<FECHA_PROCESO>_Batch_<BATCH_NUM>.pdf`
 
 ## 3. FASE 2 — DICTAMINACIÓN (`02_Subagente_Analista`)
 1. TRANSFIERE a `02_Subagente_Analista` enviando solo `FECHA_PROCESO`, `BATCH_NUM`, `OFFSET_LOTE`.
-2. CONSERVA Sección A (conteos y listas `TRJ_NUM` `ALTO`, `MEDIO`, `BAJO`) y Sección B (matriz ultra-compacta de los 25 casos con `TIPOLOGIA`, `VECTOR`, `HIGIENE`, `POLITICAS` y `ACCION`).
+2. CONSERVA Sección A (conteos y listas `TRJ_NUM` `ALTO`, `MEDIO`, `BAJO`) y Sección B (matriz ultra-compacta de los 10 casos con `TIPOLOGIA`, `VECTOR`, `HIGIENE`, `POLITICAS` y `ACCION`).
 
 ## 4. FASE 3 — GENERACIÓN PDF (`03_Subagente_Redactor_PDF` — PRIORIDAD 1)
 1. EVALÚA el total de casos prioritarios (`N_PRIO = Conteo_ALTO + Conteo_MEDIO`):
