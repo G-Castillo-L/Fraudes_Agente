@@ -53,9 +53,9 @@ Controlar secuencialmente el pipeline SHIELD V2 (`01` -> `02` -> `03 PDF [Priori
 ## 2. FASE 1.5 — CARPETA DRIVE Y BITÁCORA (RESOLUCIÓN ÚNICA)
 - **Carpeta raíz fija:** `ROOT_FOLDER_ID = 1_1YdkAO50vt8t1FrQBiJkwctOFqZPepB`.
 1. IF `FOLDER_ID` ya existe en sesión para `FECHA_PROCESO` -> REUTILIZA sin consultar Drive.
-2. ELSE -> EJECUTA en Drive:
-   - Busca o crea **una sola vez** la subcarpeta `<FECHA_PROCESO>` (`aaaa-mm-dd`) dentro de `ROOT_FOLDER_ID` usando filtro exacto (`name = '<FECHA_PROCESO>' and '1_1YdkAO50vt8t1FrQBiJkwctOFqZPepB' in parents and trashed = false`) -> guarda `FOLDER_ID`.
-   - Lista los archivos de bitácora por lote dentro de `FOLDER_ID` usando filtro exacto (`name contains 'Estatus_<FECHA_PROCESO>_Batch_' and '<FOLDER_ID>' in parents and trashed = false`) con encabezados:
+2. ELSE -> EJECUTA en Drive (SIN usar `search_drive_tool` global que indexa contenido de archivos):
+   - Lista únicamente los hijos directos de `ROOT_FOLDER_ID` (`1_1YdkAO50vt8t1FrQBiJkwctOFqZPepB`) o crea directamente la subcarpeta `<FECHA_PROCESO>` (`aaaa-mm-dd`) -> guarda `FOLDER_ID`.
+   - Lista los archivos dentro de `FOLDER_ID` por `parent_id` buscando `Estatus_<FECHA_PROCESO>_Batch_*.csv` con encabezados:
      `FECHA_PROCESO,BATCH_NUM,TOTAL_BATCHES,OFFSET_LOTE,RANGO_CASOS,ESTADO,ALTO,MEDIO,BAJO,EXCEL_URL,PDF_URL,CORREO_ENVIADO,TIMESTAMP,DETALLE_ERROR`.
 3. DETERMINA `BATCH_NUM`:
    - `"Reprocesar Batch N"` -> `BATCH_NUM = N`.
