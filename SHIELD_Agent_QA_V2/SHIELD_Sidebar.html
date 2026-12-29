@@ -22,7 +22,7 @@
 </head>
 <body>
   <div class="hdr">
-    <h2>🛡️ Consola Forense SHIELD V2</h2>
+    <h2>Consola Forense SHIELD V2</h2>
     <p>Solo casos ALTO y MEDIO dictaminados por el agente</p>
   </div>
 
@@ -33,7 +33,7 @@
     <label for="batch">Batch</label>
     <select id="batch"><option value="TODOS">TODOS</option></select>
 
-    <button id="btnCargar" onclick="cargar()">🔄 Cargar Evidencia desde BigQuery</button>
+    <button id="btnCargar" onclick="cargar()">Cargar Evidencia desde BigQuery</button>
     <div id="status" class="status"></div>
   </div>
 
@@ -68,18 +68,18 @@
         return;
       }
       btn.disabled = true;
-      btn.textContent = '⏳ Consultando BigQuery...';
+      btn.textContent = 'Consultando BigQuery...';
       st.className = 'status';
       google.script.run
         .withSuccessHandler(function(r) {
           btn.disabled = false;
-          btn.textContent = '🔄 Cargar Evidencia desde BigQuery';
+          btn.textContent = 'Cargar Evidencia desde BigQuery';
           st.className = 'status ' + (r.ok ? 'ok' : 'err');
           st.textContent = r.msg;
         })
         .withFailureHandler(function(e) {
           btn.disabled = false;
-          btn.textContent = '🔄 Cargar Evidencia desde BigQuery';
+          btn.textContent = 'Cargar Evidencia desde BigQuery';
           st.className = 'status err';
           st.textContent = 'Error: ' + e.message;
         })
