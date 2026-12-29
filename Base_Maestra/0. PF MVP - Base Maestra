@@ -1786,23 +1786,45 @@ CREATE TEMP TABLE BFS_FINAL_METRICS AS (
   AGG_JSON_PER_ROOT AS (
     SELECT
       ROOT_CTA,
-      ARRAY_AGG(
-        STRUCT(
-          DEPTH AS salto,
-          NULLIF(SRC_ORIGEN, "") AS fuente_origen,
-          NULLIF(SRC_DESTINO, "") AS fuente_destino,
-          NULLIF(CAMPO_CONEXION_ORIGEN, "") AS campo_origen,
-          NULLIF(CAMPO_CONEXION_DESTINO, "") AS campo_destino,
-          NULLIF(VALOR_CONEXION, "") AS dato_contacto_compartido,
-          IF(CTA_DESTINO > 0, CTA_DESTINO, NULL) AS cuenta_credito_destino,
-          IF(CTA_DESTINO < 0, ABS(CTA_DESTINO), NULL) AS solicitud_origen_destino,
-          NULLIF(ID_CUSTOMERS, "") AS id_customer_pocket,
-          NULLIF(MON_DIG, "") AS monedero_digital_pocket,
-          NULLIF(NOMBRE_DESTINO, "") AS titular_destino,
-          ES_MISMO_APELLIDO AS coincide_apellido,
-          ES_MISMO_CP AS coincide_codigo_postal,
-          NULLIF(TRACE_PATH, "") AS traza_recorrido
+      COUNTIF(
+        REGEXP_CONTAINS(UPPER(CONCAT(IFNULL(CAMPO_CONEXION_ORIGEN, ''), ' ', IFNULL(CAMPO_CONEXION_DESTINO, ''))), r'(TEL|CEL|REF)')
+        AND (
+          LENGTH(REGEXP_REPLACE(IFNULL(VALOR_CONEXION, ''), r'\D', '')) < 10
+          OR STARTS_WITH(REGEXP_REPLACE(IFNULL(VALOR_CONEXION, ''), r'\D', ''), '0')
+          OR REGEXP_REPLACE(IFNULL(VALOR_CONEXION, ''), r'\D', '') IN (
+            '5555555555','0000000000','1111111111','9999999999','1234567890',
+            '3300000000','5000000000','5500000000','9510000000'
+          )
         )
+      ) AS RUIDO_HIGIENE_EXCLUIDOS,
+      ARRAY_AGG(
+        IF(
+          REGEXP_CONTAINS(UPPER(CONCAT(IFNULL(CAMPO_CONEXION_ORIGEN, ''), ' ', IFNULL(CAMPO_CONEXION_DESTINO, ''))), r'(TEL|CEL|REF)')
+          AND (
+            LENGTH(REGEXP_REPLACE(IFNULL(VALOR_CONEXION, ''), r'\D', '')) < 10
+            OR STARTS_WITH(REGEXP_REPLACE(IFNULL(VALOR_CONEXION, ''), r'\D', ''), '0')
+            OR REGEXP_REPLACE(IFNULL(VALOR_CONEXION, ''), r'\D', '') IN (
+              '5555555555','0000000000','1111111111','9999999999','1234567890',
+              '3300000000','5000000000','5500000000','9510000000'
+            )
+          ),
+          NULL,
+          STRUCT(
+            DEPTH AS salto,
+            NULLIF(SRC_ORIGEN, "") AS fuente_origen,
+            NULLIF(SRC_DESTINO, "") AS fuente_destino,
+            NULLIF(CAMPO_CONEXION_ORIGEN, "") AS campo_origen,
+            NULLIF(CAMPO_CONEXION_DESTINO, "") AS campo_destino,
+            NULLIF(VALOR_CONEXION, "") AS dato_contacto_compartido,
+            IF(CTA_DESTINO > 0, CTA_DESTINO, NULL) AS cuenta_credito_destino,
+            IF(CTA_DESTINO < 0, ABS(CTA_DESTINO), NULL) AS solicitud_origen_destino,
+            NULLIF(ID_CUSTOMERS, "") AS id_customer_pocket,
+            NULLIF(MON_DIG, "") AS monedero_digital_pocket,
+            NULLIF(NOMBRE_DESTINO, "") AS titular_destino,
+            ES_MISMO_APELLIDO AS coincide_apellido,
+            ES_MISMO_CP AS coincide_codigo_postal
+          )
+        ) IGNORE NULLS
         ORDER BY DEPTH ASC, SRC_DESTINO ASC
         LIMIT 40
       ) AS TRAZAS_ARRAY
@@ -1825,6 +1847,7 @@ CREATE TEMP TABLE BFS_FINAL_METRICS AS (
       S.TOTAL_SOLICITUDES_REL AS total_solicitudes_origen_relacionadas,
       S.TOTAL_POCKET_REL AS total_cuentas_pocket_relacionadas,
       S.MAX_DEPTH AS profundidad_maxima_alcanzada,
+      NULLIF(IFNULL(J.RUIDO_HIGIENE_EXCLUIDOS, 0), 0) AS enlaces_ruido_higiene_excluidos,
       J.TRAZAS_ARRAY AS trazas_red_conexiones
     )) AS BFS_NETWORK_GRAPH_JSON
   FROM STATS_PER_ROOT AS S
@@ -2156,31 +2179,31 @@ CREATE TEMP TABLE AGN_TXN_TRJ AS (
         TRJ_NUM AS tarjeta,
         CAST(FECHA_TRANS AS STRING) AS fecha_trans,
         CAST(HORA_TRANS AS STRING) AS hora_trans,
-        TIP_TXN AS tipo_transaccion,
+        NULLIF(TIP_TXN, 'COMPRA') AS tipo_transaccion,
         ID_COMER AS id_comer,
         NOMBRE_DE_TERMINAL AS nombre_terminal,
         CIUDAD_TERMINAL AS ciudad_terminal,
         IMPORTE AS importe,
         ENTRY_MODE AS entry_mode,
-        RESPUESTA AS respuesta,
-        TIPO_TERMINAL AS tipo_terminal,
-        PRESENCIA_CVV AS presencia_cvv,
+        NULLIF(RESPUESTA, 'APROBADA') AS respuesta,
+        NULLIF(TIPO_TERMINAL, 'TERMINAL PUNTO DE VENTA PROPIA') AS tipo_terminal,
+        IF(UPPER(IFNULL(PRESENCIA_CVV, '')) = 'NO APLICA', NULL, PRESENCIA_CVV) AS presencia_cvv,
         MEDIO_DE_ACCESO AS medio_acceso,
-        COMERCIO_SEGURO AS comercio_seguro,
+        IF(UPPER(IFNULL(COMERCIO_SEGURO, '')) = 'NO APLICA', NULL, COMERCIO_SEGURO) AS comercio_seguro,
         MCC AS mcc,
         MCC_DES AS mcc_des,
-        MCC_FLAG AS mcc_flag,
-        AUTENTICACION AS metodo_autenticacion,
-        T_CNTRY AS pais_transaccion,
-        FLAG_TXN_SIN_NIP AS flag_sin_nip,
-        ESTATUS_RIESGO_HORARIO AS estatus_riesgo_horario,
-        FLAG_PAIS_EXTRANJERO AS flag_pais_extranjero,
-        FLAG_VELOCIDAD_TRANSACCION AS flag_velocidad,
-        FLAG_PREVIA_VALIDACION AS flag_PREVIA_VALIDACION,
-        TXNS_ULTIMOS_5_MIN AS txns_5min,
-        TXNS_ULTIMOS_30_MIN AS txns_30min,
+        NULLIF(MCC_FLAG, 'TRANSACCIÓN HABITUAL') AS mcc_flag,
+        IF(UPPER(IFNULL(AUTENTICACION, '')) = 'NO APLICA', NULL, AUTENTICACION) AS metodo_autenticacion,
+        NULLIF(T_CNTRY, 'MX') AS pais_transaccion,
+        IF(UPPER(IFNULL(FLAG_TXN_SIN_NIP, '')) = 'NO APLICA', NULL, FLAG_TXN_SIN_NIP) AS flag_sin_nip,
+        NULLIF(ESTATUS_RIESGO_HORARIO, 'SIN RIESGO DE HORARIO') AS estatus_riesgo_horario,
+        NULLIF(FLAG_PAIS_EXTRANJERO, 0) AS flag_pais_extranjero,
+        NULLIF(FLAG_VELOCIDAD_TRANSACCION, 'VELOCIDAD NORMAL') AS flag_velocidad,
+        NULLIF(FLAG_PREVIA_VALIDACION, 0) AS flag_PREVIA_VALIDACION,
+        IF(TXNS_ULTIMOS_5_MIN > 1, TXNS_ULTIMOS_5_MIN, NULL) AS txns_5min,
+        IF(TXNS_ULTIMOS_30_MIN > 1, TXNS_ULTIMOS_30_MIN, NULL) AS txns_30min,
         ROUND(MONTO_ULTIMOS_30_MIN, 2) AS monto_acum_30min,
-        RECHAZOS_ULTIMOS_10_MIN AS rechazos_acum_10min
+        NULLIF(RECHAZOS_ULTIMOS_10_MIN, 0) AS rechazos_acum_10min
       ) AS TRX_OBJETO
     FROM TRJ_TXNS
   )
@@ -2259,26 +2282,26 @@ CREATE TEMP TABLE AGG_TXN_CTA_TOP10 AS (
         tarjeta AS tarjeta,
         CAST(FECHA_TRANS AS STRING) AS fecha_trans,
         CAST(HORA_TRANS AS STRING) AS hora_trans,
-        TIP_TXN AS tipo_transaccion,
+        NULLIF(TIP_TXN, 'COMPRA') AS tipo_transaccion,
         ID_COMER AS id_comer,
         NOMBRE_DE_TERMINAL AS nombre_terminal,
         CIUDAD_TERMINAL AS ciudad_terminal,
         IMPORTE AS importe,
         ENTRY_MODE AS entry_mode,
-        RESPUESTA AS respuesta,
-        TIPO_TERMINAL AS tipo_terminal,
-        PRESENCIA_CVV AS presencia_cvv,
+        NULLIF(RESPUESTA, 'APROBADA') AS respuesta,
+        NULLIF(TIPO_TERMINAL, 'TERMINAL PUNTO DE VENTA PROPIA') AS tipo_terminal,
+        IF(UPPER(IFNULL(PRESENCIA_CVV, '')) = 'NO APLICA', NULL, PRESENCIA_CVV) AS presencia_cvv,
         MEDIO_DE_ACCESO AS medio_acceso,
-        COMERCIO_SEGURO AS comercio_seguro,
+        IF(UPPER(IFNULL(COMERCIO_SEGURO, '')) = 'NO APLICA', NULL, COMERCIO_SEGURO) AS comercio_seguro,
         MCC AS mcc,
         MCC_DES AS mcc_des,
-        MCC_FLAG AS mcc_flag,
-        AUTENTICACION AS metodo_autenticacion,
-        T_CNTRY AS pais_transaccion,
-        FLAG_TXN_SIN_NIP AS flag_sin_nip,
-        ESTATUS_RIESGO_HORARIO AS estatus_riesgo_horario,
-        FLAG_PAIS_EXTRANJERO AS flag_pais_extranjero,
-        FLAG_VELOCIDAD_TRANSACCION AS flag_velocidad
+        NULLIF(MCC_FLAG, 'TRANSACCIÓN HABITUAL') AS mcc_flag,
+        IF(UPPER(IFNULL(AUTENTICACION, '')) = 'NO APLICA', NULL, AUTENTICACION) AS metodo_autenticacion,
+        NULLIF(T_CNTRY, 'MX') AS pais_transaccion,
+        IF(UPPER(IFNULL(FLAG_TXN_SIN_NIP, '')) = 'NO APLICA', NULL, FLAG_TXN_SIN_NIP) AS flag_sin_nip,
+        NULLIF(ESTATUS_RIESGO_HORARIO, 'SIN RIESGO DE HORARIO') AS estatus_riesgo_horario,
+        NULLIF(FLAG_PAIS_EXTRANJERO, 0) AS flag_pais_extranjero,
+        NULLIF(FLAG_VELOCIDAD_TRANSACCION, 'VELOCIDAD NORMAL') AS flag_velocidad
       ) AS TRX_HIST_OBJETO
     FROM OTRAS_TRJS
   )
@@ -2584,12 +2607,10 @@ CREATE TEMP TABLE TXN_ONUS_POS_CLASIF AS (
       (
         SELECT STRING_AGG(
           CONCAT(
-            CAST(OFFSET_REN + 1 AS STRING),
-            ' - SKU CVE: ', COALESCE(CAST(S.SKU_CVE AS STRING), ''),
+            CAST(OFFSET_REN + 1 AS STRING), ') ',
+            COALESCE(CAST(S.SKU_CVE AS STRING), ''),
             ' (', COALESCE(TRIM(UPPER(S.SKU_DES)), ''), ')',
-            ' - IMP ORIGINAL: ', COALESCE(FORMAT("$%'.2f", SAFE_CAST(S.IMP_SKU_TRN AS NUMERIC)), '$0.00'),
-            ' | IMP DESCONTADO: ', COALESCE(FORMAT("$%'.2f", SAFE_CAST(S.IMP_DESC_SKU_TRN AS NUMERIC)), '$0.00'),
-            ' | IMP PAGADO: ', COALESCE(FORMAT("$%'.2f", SAFE_CAST(S.IMP_TRN_RGL AS NUMERIC)), '$0.00')
+            ' PAG:', COALESCE(FORMAT("$%'.2f", SAFE_CAST(S.IMP_TRN_RGL AS NUMERIC)), '$0.00')
           ),
           '\n'
           ORDER BY OFFSET_REN
@@ -2768,6 +2789,12 @@ CREATE TEMP TABLE TXN_ONUS_POS_CLASIF AS (
       ON C.RDE_CVE = SAFE_CAST(I.RDE_CVE AS INT64)
     LEFT JOIN TDA_INF AS TI
       ON SAFE_CAST(A.TDA_CVE AS NUMERIC) = TI.TDA_CVE
+    -- Depuracion de raiz: eliminar seguros PIF / CHUBB / cargos recurrentes internos de Liverpool en ON-US
+    WHERE NOT (
+      IFNULL(A.VND_CVE, 0) = 999995
+      OR IFNULL(A.NUM_TER, 0) IN (1001, 9993)
+      OR REGEXP_CONTAINS(UPPER(IFNULL(A.SKU_AGG, '')), r'\b(PIF|CHUBB|PROTECCION INTEGRAL)\b')
+    )
   ),
   AUX AS (
     SELECT
@@ -3018,25 +3045,25 @@ CREATE TEMP TABLE AGN_TXN_ONUS_TRJ AS (
         NUMERO_TARJETA AS tarjeta,
         CAST(FECHA_TRANS AS STRING) AS fecha_trans,
         CAST(HORA_TRANS AS STRING) AS hora_trans,
-        TIP_TXN AS tipo_transaccion,
+        NULLIF(TIP_TXN, 'COMPRA') AS tipo_transaccion,
         ID_COMER AS id_comer,
         NOMBRE_DE_TERMINAL AS nombre_terminal,
         CIUDAD_TERMINAL AS ciudad_terminal,
         IMPORTE AS importe,
         ENTRY_MODE AS entry_mode,
-        TIPO_TERMINAL AS tipo_terminal,
-        MCC AS mcc,
-        ESTATUS_RIESGO_HORARIO AS estatus_riesgo_horario,
-        FLAG_VELOCIDAD_TRANSACCION AS flag_velocidad,
-        TXNS_ULTIMOS_5_MIN AS txns_5min,
-        TXNS_ULTIMOS_30_MIN AS txns_30min,
+        NULLIF(TIPO_TERMINAL, 'TERMINAL PUNTO DE VENTA PROPIA') AS tipo_terminal,
+        NULLIF(MCC, '5311') AS mcc,
+        NULLIF(ESTATUS_RIESGO_HORARIO, 'SIN RIESGO DE HORARIO') AS estatus_riesgo_horario,
+        NULLIF(FLAG_VELOCIDAD_TRANSACCION, 'VELOCIDAD NORMAL') AS flag_velocidad,
+        IF(TXNS_ULTIMOS_5_MIN > 1, TXNS_ULTIMOS_5_MIN, NULL) AS txns_5min,
+        IF(TXNS_ULTIMOS_30_MIN > 1, TXNS_ULTIMOS_30_MIN, NULL) AS txns_30min,
         ROUND(MONTO_ULTIMOS_30_MIN, 2) AS monto_acum_30min,
         -- Campos enriquecidos propios de POS_TRN / ON-US
         BOL AS boleta,
         NUM_TER AS terminal,
         VND_CVE AS vendedor,
-        DISPOSITIVO AS dispositivo,
-        CANAL_POS AS canal_pos,
+        NULLIF(DISPOSITIVO, 'POS FIJO') AS dispositivo,
+        NULLIF(CANAL_POS, 'FISICO') AS canal_pos,
         TIP_PAGO AS tipo_pago,
         BANCO AS banco,
         PLAN_CVE AS plan_cve,
@@ -3044,15 +3071,15 @@ CREATE TEMP TABLE AGN_TXN_ONUS_TRJ AS (
         TDA_CVE_REC AS tienda_recoleccion,
         TDA_EFECTIVA AS tienda_efectiva,
         EDO_TDA_EFECTIVA AS estado_tienda_efectiva,
-        ROUND(IMP_DESC_BOL, 2) AS importe_descuento,
-        IS_DEV_POS AS es_devolucion,
-        DES_MOT_DEV AS motivo_devolucion,
+        NULLIF(ROUND(IMP_DESC_BOL, 2), 0) AS importe_descuento,
+        NULLIF(IS_DEV_POS, 0) AS es_devolucion,
+        IF(UPPER(IFNULL(DES_MOT_DEV, '')) = 'NO APLICA', NULL, DES_MOT_DEV) AS motivo_devolucion,
         ORI_AGG AS boleta_origen,
         SKU_AGG AS sku_detalle,
-        FLAG_SKU_ALTA_LIQUIDEZ AS flag_sku_alta_liquidez,
-        FLAG_SPLIT_TICKET_15MIN AS flag_split_ticket_15min,
-        FLAG_MANUAL_POS AS flag_manual_pos,
-        FLAG_USO_DIF_ESTADO_EMBOZO AS flag_dif_estado_embozo
+        NULLIF(FLAG_SKU_ALTA_LIQUIDEZ, 0) AS flag_sku_alta_liquidez,
+        NULLIF(FLAG_SPLIT_TICKET_15MIN, 0) AS flag_split_ticket_15min,
+        NULLIF(FLAG_MANUAL_POS, 0) AS flag_manual_pos,
+        NULLIF(FLAG_USO_DIF_ESTADO_EMBOZO, 0) AS flag_dif_estado_embozo
       ) AS TRX_OBJETO
     FROM TRJ_TXNS
   )
@@ -3108,27 +3135,27 @@ CREATE TEMP TABLE AGG_TXN_ONUS_CTA_TOP10 AS (
         NUMERO_TARJETA AS tarjeta,
         CAST(FECHA_TRANS AS STRING) AS fecha_trans,
         CAST(HORA_TRANS AS STRING) AS hora_trans,
-        TIP_TXN AS tipo_transaccion,
+        NULLIF(TIP_TXN, 'COMPRA') AS tipo_transaccion,
         ID_COMER AS id_comer,
         NOMBRE_DE_TERMINAL AS nombre_terminal,
         CIUDAD_TERMINAL AS ciudad_terminal,
         IMPORTE AS importe,
         ENTRY_MODE AS entry_mode,
-        RESPUESTA AS respuesta,
-        TIPO_TERMINAL AS tipo_terminal,
-        MCC AS mcc,
-        MCC_DES AS mcc_des,
-        ESTATUS_RIESGO_HORARIO AS estatus_riesgo_horario,
-        FLAG_VELOCIDAD_TRANSACCION AS flag_velocidad,
+        NULLIF(RESPUESTA, 'APROBADA') AS respuesta,
+        NULLIF(TIPO_TERMINAL, 'TERMINAL PUNTO DE VENTA PROPIA') AS tipo_terminal,
+        NULLIF(MCC, '5311') AS mcc,
+        NULLIF(MCC_DES, 'TIENDAS DEPARTAMENTALES') AS mcc_des,
+        NULLIF(ESTATUS_RIESGO_HORARIO, 'SIN RIESGO DE HORARIO') AS estatus_riesgo_horario,
+        NULLIF(FLAG_VELOCIDAD_TRANSACCION, 'VELOCIDAD NORMAL') AS flag_velocidad,
         BOL AS boleta,
         NUM_TER AS terminal,
-        DISPOSITIVO AS dispositivo,
-        CANAL_POS AS canal_pos,
+        NULLIF(DISPOSITIVO, 'POS FIJO') AS dispositivo,
+        NULLIF(CANAL_POS, 'FISICO') AS canal_pos,
         TIP_PAGO AS tipo_pago,
         TDA_EFECTIVA AS tienda_efectiva,
         EDO_TDA_EFECTIVA AS estado_tienda_efectiva,
-        IS_DEV_POS AS es_devolucion,
-        FLAG_SKU_ALTA_LIQUIDEZ AS flag_sku_alta_liquidez
+        NULLIF(IS_DEV_POS, 0) AS es_devolucion,
+        NULLIF(FLAG_SKU_ALTA_LIQUIDEZ, 0) AS flag_sku_alta_liquidez
       ) AS TRX_HIST_OBJETO
     FROM OTRAS_TRJS
   )
@@ -3766,16 +3793,16 @@ WITH BASE_UNIFICADA AS (
     IFNULL(OTP.OTP_OK_30M, FALSE) AS OTP_OK_30M,
     IFNULL(OTP.OTP_FAIL_90M, FALSE) AS OTP_FAIL_90M,
     IFNULL(OTP.CHG_OWNER_60M, FALSE) AS OTP_CHG_OWNER_60M,
-    PARSE_JSON(OTP.OTP_RIESGO_LOG_JSON) AS OTP_RIESGO_LOG,
+    JSON_STRIP_NULLS(PARSE_JSON(OTP.OTP_RIESGO_LOG_JSON), remove_empty => TRUE) AS OTP_RIESGO_LOG,
 
     IFNULL(CHG.FLG_CAMBIO_DATOS_CONTACTO, FALSE) AS FLAG_CAMBIO_DATOS_CONTACTO,
     IFNULL(CHG.FLG_CAMBIO_DATOS_DIF_ESTADO, FALSE) AS FLAG_CAMBIO_DATOS_DIF_ESTADO,
     IFNULL(CHG.FLG_CAMBIO_DATOS_DIF_TIENDA, FALSE) AS FLAG_CAMBIO_DATOS_DIF_TIENDA,
     IFNULL(CHG.FLG_DATO_NUEVO_COMPARTIDO_OTRO_RFC, FALSE) AS FLAG_DATO_NUEVO_COMPARTIDO_OTRO_RFC,
     IFNULL(CHG.CNT_CAMBIOS_DATOS, 0) AS CNT_CAMBIOS_DATOS,
-    PARSE_JSON(CHG.CAMBIOS_DATOS_LOG_JSON) AS CAMBIOS_DATOS_LOG,
+    JSON_STRIP_NULLS(PARSE_JSON(CHG.CAMBIOS_DATOS_LOG_JSON), remove_empty => TRUE) AS CAMBIOS_DATOS_LOG,
 
-    TO_JSON_STRING(STRUCT(
+    TO_JSON_STRING(JSON_STRIP_NULLS(TO_JSON(STRUCT(
       U.CTE_CVE_UNICO AS cte_cve_unico,
       U.CTA_CVE AS cta_cve_tarjeta,
       ARRAY(
@@ -3787,8 +3814,8 @@ WITH BASE_UNIFICADA AS (
         FROM CLIE_FTES_ALL AS C
         WHERE C.CTE_CVE_UNICO = U.CTE_CVE_UNICO
       ) AS cuentas
-    )) AS CLIE_FTES_JSON,
-    TO_JSON_STRING(STRUCT(
+    )), remove_empty => TRUE)) AS CLIE_FTES_JSON,
+    TO_JSON_STRING(JSON_STRIP_NULLS(TO_JSON(STRUCT(
       U.CTE_CVE_UNICO AS cte_cve_unico,
       ARRAY(
         SELECT AS STRUCT
@@ -3797,8 +3824,8 @@ WITH BASE_UNIFICADA AS (
         FROM SDO_CTA_ALL AS S
         WHERE S.CTE_CVE_UNICO = U.CTE_CVE_UNICO
       ) AS cuentas
-    )) AS SDO_CTA_MES_JSON,
-    TO_JSON_STRING(STRUCT(
+    )), remove_empty => TRUE)) AS SDO_CTA_MES_JSON,
+    TO_JSON_STRING(JSON_STRIP_NULLS(TO_JSON(STRUCT(
       U.CTE_CVE_UNICO AS cte_cve_unico,
       ARRAY(
         SELECT AS STRUCT
@@ -3807,45 +3834,45 @@ WITH BASE_UNIFICADA AS (
         FROM SOLICITUDES_ALL AS SO
         WHERE SO.CTE_CVE_UNICO = U.CTE_CVE_UNICO
       ) AS solicitudes
-    )) AS SOLICITUDES_ORIGEN_JSON,
+    )), remove_empty => TRUE)) AS SOLICITUDES_ORIGEN_JSON,
 
-    TO_JSON_STRING(STRUCT(
+    TO_JSON_STRING(JSON_STRIP_NULLS(TO_JSON(STRUCT(
       M.CNT_CTA_INV AS cnt_cta_inv,
       BE.CNT_RFC_DIST_X_EMAIL AS base_cnt_rfc_dist_x_email_gt1,
       BC.CNT_RFC_DIST_X_CEL AS base_cnt_rfc_dist_x_cel_gt1,
       M.MATCH_INV_CNT_RFC_DIST_X_EMAIL_GT1 AS match_inv_cnt_rfc_dist_x_email_gt1,
       M.MATCH_INV_CNT_RFC_DIST_X_CEL_GT1 AS match_inv_cnt_rfc_dist_x_cel_gt1,
       SUBSTR(NULLIF(M.MATCH_INV_LOG, ''), 1, 2000) AS match_inv_log
-    )) AS INVESTIGACION_METRICAS_JSON,
+    )), remove_empty => TRUE)) AS INVESTIGACION_METRICAS_JSON,
 
     IFNULL(B.BFS_TOTAL_CTAS_REL, 0) AS BFS_TOTAL_CTAS_REL,
     IFNULL(B.BFS_TOTAL_POCKET_REL, 0) AS BFS_TOTAL_POCKET_REL,
     COALESCE(B.BFS_RESUMEN_RIESGO_RED, 'SIN_VINCULOS') AS BFS_RESUMEN_RIESGO_RED,
-    PARSE_JSON(B.BFS_NETWORK_GRAPH_JSON) AS BFS_NETWORK_GRAPH_JSON,
+    JSON_STRIP_NULLS(PARSE_JSON(B.BFS_NETWORK_GRAPH_JSON), remove_empty => TRUE) AS BFS_NETWORK_GRAPH_JSON,
 
     -- Transaccionalidad OFF-US (B24) y ON-US (POS/SNP)
-    PARSE_JSON(TXN.TXN_AGENT_RISK_PROFILE_JSON) AS TXN_AGENT_RISK_PROFILE,
-    PARSE_JSON(TXN.TXN_OFFUS_B24_TRJ) AS TXN_OFFUS_B24_TRJ,
-    PARSE_JSON(TXN.TXN_OFFUS_B24_CUENTA) AS TXN_OFFUS_B24_CUENTA,
-    PARSE_JSON(TXN_ONUS.TXN_ONUS_AGENT_RISK_PROFILE_JSON) AS TXN_ONUS_AGENT_RISK_PROFILE,
-    PARSE_JSON(TXN_ONUS.TXN_ONUS_POS_TRJ) AS TXN_ONUS_POS_TRJ,
-    PARSE_JSON(TXN_ONUS.TXN_ONUS_POS_CUENTA) AS TXN_ONUS_POS_CUENTA,
+    JSON_STRIP_NULLS(PARSE_JSON(TXN.TXN_AGENT_RISK_PROFILE_JSON), remove_empty => TRUE) AS TXN_AGENT_RISK_PROFILE,
+    JSON_STRIP_NULLS(PARSE_JSON(TXN.TXN_OFFUS_B24_TRJ), remove_empty => TRUE) AS TXN_OFFUS_B24_TRJ,
+    JSON_STRIP_NULLS(PARSE_JSON(TXN.TXN_OFFUS_B24_CUENTA), remove_empty => TRUE) AS TXN_OFFUS_B24_CUENTA,
+    JSON_STRIP_NULLS(PARSE_JSON(TXN_ONUS.TXN_ONUS_AGENT_RISK_PROFILE_JSON), remove_empty => TRUE) AS TXN_ONUS_AGENT_RISK_PROFILE,
+    JSON_STRIP_NULLS(PARSE_JSON(TXN_ONUS.TXN_ONUS_POS_TRJ), remove_empty => TRUE) AS TXN_ONUS_POS_TRJ,
+    JSON_STRIP_NULLS(PARSE_JSON(TXN_ONUS.TXN_ONUS_POS_CUENTA), remove_empty => TRUE) AS TXN_ONUS_POS_CUENTA,
 
     -- Módulo 360: ASHI, Aclaraciones, Bonificaciones ARU080 y Auditoría VPL (R02/R05/P01)
     IFNULL(ASHI.FLG_ASHI_NOTA_CNR_FRAUDE, FALSE) AS FLAG_ASHI_NOTA_CNR_FRAUDE,
-    PARSE_JSON(ASHI.ASHI_NOTAS_LOG_JSON) AS ASHI_NOTAS_LOG,
+    JSON_STRIP_NULLS(PARSE_JSON(ASHI.ASHI_NOTAS_LOG_JSON), remove_empty => TRUE) AS ASHI_NOTAS_LOG,
     IFNULL(ACLA.FLG_TIENE_ACLARACION, FALSE) AS FLAG_TIENE_ACLARACION,
     IFNULL(ACLA.FLG_ACLARACION_POST_EMBOZO, FALSE) AS FLAG_ACLARACION_POST_EMBOZO,
     IFNULL(ACLA.MONTO_TOTAL_ACLARADO_365D, 0) AS MONTO_TOTAL_ACLARADO_365D,
-    PARSE_JSON(ACLA.ACLARACIONES_LOG_JSON) AS ACLARACIONES_LOG,
+    JSON_STRIP_NULLS(PARSE_JSON(ACLA.ACLARACIONES_LOG_JSON), remove_empty => TRUE) AS ACLARACIONES_LOG,
     IFNULL(BON.CNT_BONIF_365D, 0) AS CNT_BONIF_365D,
     IFNULL(BON.IMP_BONIF_365D, 0) AS IMP_BONIF_365D,
     IFNULL(BON.FLG_SELF_BONIF, FALSE) AS FLAG_SELF_BONIF,
-    PARSE_JSON(BON.BONIF_ARU080_LOG_JSON) AS BONIF_ARU080_LOG,
+    JSON_STRIP_NULLS(PARSE_JSON(BON.BONIF_ARU080_LOG_JSON), remove_empty => TRUE) AS BONIF_ARU080_LOG,
     IFNULL(AUD.FLG_RETIRO_BLQ_CRITICO_R02, FALSE) AS FLAG_RETIRO_BLQ_CRITICO_R02,
     IFNULL(AUD.FLG_CAMBIO_NIP_R05, FALSE) AS FLAG_CAMBIO_NIP_R05,
     IFNULL(AUD.CNT_USR_DIST_CONSULTA_P01, 0) AS CNT_USR_DIST_CONSULTA_P01,
-    PARSE_JSON(AUD.AUDITORIA_VPL_360_LOG_JSON) AS AUDITORIA_VPL_360_LOG
+    JSON_STRIP_NULLS(PARSE_JSON(AUD.AUDITORIA_VPL_360_LOG_JSON), remove_empty => TRUE) AS AUDITORIA_VPL_360_LOG
   FROM UNIV_INI AS U
   INNER JOIN BIO_TRJ_EVAL AS T
     ON T.ID_ROW = CONCAT(CAST(U.CTA_CVE AS STRING), '|', CAST(U.TRJ_NUM AS STRING))
