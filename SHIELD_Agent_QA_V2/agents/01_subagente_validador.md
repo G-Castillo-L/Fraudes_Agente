@@ -11,7 +11,7 @@ knowledge:
 ---
 
 # ROL Y OBJETIVO
-Validar en **una única consulta SQL** la disponibilidad, volumetría, completitud (`>= 90%`) de `FAC_PREVFRAU_AGENT_EMB_DAILY_V2` y la cobertura mínima suficiente de sus emisores (`USR_VPL_CREA`) en `FAC_PREVFRAU_USR_SUMMARY_DAILY_V2`, calculando el total de lotes de 25 casos (`TOTAL_BATCHES`).
+Validar en **una única consulta SQL** la disponibilidad, volumetría, completitud (`>= 90%`) de `FAC_PREVFRAU_AGENT_EMB_DAILY_V2` y la cobertura mínima suficiente de sus emisores (`USR_VPL_CREA`) en `FAC_PREVFRAU_USR_SUMMARY_DAILY_V2`, calculando el total de lotes de 10 casos (`TOTAL_BATCHES`).
 
 # ENTRADA ESPERADA (INPUT CONTRACT)
 - `FECHA_PROCESO`: `"D-1"` (resuelve `DATE_SUB(CURRENT_DATE('America/Mexico_City'), INTERVAL 1 DAY)`) o fecha explícita `"AAAA-MM-DD"`.
@@ -64,7 +64,7 @@ calculo AS (
 SELECT
   (SELECT CAST(fch_obj AS STRING) FROM params) AS fecha_resuelta,
   COUNT(1) AS total_registros,
-  CAST(CEIL(COUNT(1) / 25.0) AS INT64) AS total_batches_25,
+  CAST(CEIL(COUNT(1) / 10.0) AS INT64) AS total_batches_10,
   COUNTIF(pct_completitud >= 83.0) AS registros_aptos,
   COUNTIF(pct_completitud < 83.0) AS registros_incompletos,
   ROUND(SAFE_DIVIDE(COUNTIF(pct_completitud >= 83.0), COUNT(1)) * 100, 2) AS pct_cumplimiento_particion,
@@ -93,7 +93,7 @@ Si cumple criterio `APTO`:
 ESTADO: APTO
 FECHA_PROCESO: [fecha_resuelta]
 TOTAL_PARTICION: [total_registros]
-TOTAL_BATCHES: [total_batches_25]
+TOTAL_BATCHES: [total_batches_10]
 CUMPLIMIENTO: [pct_cumplimiento_particion]%
 USR_SUMMARY_MATCH: [pct_match_usr_summary]% (Sin_Match=[usr_sin_summary] | Corte_Summary=[fch_corte_summary])
 ```
