@@ -6,7 +6,7 @@
  * CARACTERÍSTICAS:
  * - Consume ÚNICAMENTE los casos ALTO y MEDIO enviados por el agente a 00_Bandeja_Dictamenes.
  * - Interfaz pulida en 01_Consola_Analista + Sidebar HTML corporativo (#78256f / #c62862).
- * - Triggers avanzados: onOpen, onEditInstalable (refresca al cambiar Fecha/Batch) y triggerHorarioLaboral (7am-6pm).
+ * - Triggers: onOpen, onEditInstalable y triggerHorarioLaboral (15:00 a 23:00).
  *
  * INSTALACIÓN:
  * 1. Abrir Extensiones -> Apps Script dentro del Google Sheet Maestro.
@@ -19,8 +19,14 @@ const BQ_PROJECT_ID = 'crp-qas-dominio-negfin';
 const BQ_TABLE_BASE = '`crp-qas-dominio-negfin.mus_qas_prevfrau_wrk_tbls.FAC_PREVFRAU_AGENT_EMB_DAILY_V2`';
 const BQ_TABLE_USR  = '`crp-qas-dominio-negfin.mus_qas_prevfrau_wrk_tbls.FAC_PREVFRAU_USR_SUMMARY_DAILY_V2`';
 
-const TAB_BANDEJA = '00_Bandeja_Dictamenes';
-const TAB_CONSOLA = '01_Consola_Analista';
+const ROOT_FOLDER_ID = '1_1YdkAO50vt8t1FrQBiJkwctOFqZPepB';
+const TAB_BANDEJA  = '00_Bandeja_Dictamenes';
+const TAB_CONSOLA  = '01_Consola_Analista';
+const TAB_BITACORA = '02_Bitacora_Estatus';
+
+const PROP_PROCESSED_BANDEJA = 'SHIELD_PROCESSED_BANDEJA_IDS';
+const PROP_PROCESSED_ESTATUS = 'SHIELD_PROCESSED_ESTATUS_IDS';
+const PROP_DIA_COMPLETO      = 'SHIELD_DIA_COMPLETO';
 
 const HEADERS_BANDEJA = [
   'Fecha_Generacion', 'Batch_Lote', 'Offset_Lote', 'TRJ_NUM', 'NUM_CUENTA',
@@ -30,14 +36,24 @@ const HEADERS_BANDEJA = [
   'Accion_Sugerida_Analista', 'Estado_Carga'
 ];
 
+const HEADERS_BITACORA = [
+  'FECHA_PROCESO', 'BATCH_NUM', 'TOTAL_BATCHES', 'OFFSET_LOTE', 'RANGO_CASOS',
+  'ESTADO', 'ALTO', 'MEDIO', 'BAJO', 'EXCEL_URL', 'PDF_URL',
+  'CORREO_ENVIADO', 'TIMESTAMP', 'DETALLE_ERROR'
+];
+
 function onOpen() {
   SpreadsheetApp.getUi()
-    .createMenu('🛡️ SHIELD Forense')
-    .addItem('📊 Abrir Panel Lateral SHIELD', 'abrirPanelLateral')
-    .addItem('🔄 Cargar Evidencia del Filtro Actual', 'cargarDesdeConsola')
+    .createMenu('SHIELD Forense')
+    .addItem('Abrir Panel Lateral SHIELD', 'abrirPanelLateral')
+    .addItem('Sincronizar Drive + Cargar BQ Ahora', 'sincronizarTodoManual')
+    .addItem('Cargar Evidencia del Filtro Actual', 'cargarDesdeConsola')
     .addSeparator()
-    .addItem('🎨 Inicializar / Reparar Interfaz', 'inicializarConsolaUI')
-    .addItem('⚙️ Instalar Triggers Avanzados', 'instalarTriggersYUI')
+    .addItem('Activar Monitor (cada 15 min, 3pm-11pm)', 'activarMonitorPeriodicoMenu')
+    .addItem('Pausar Monitor Automatico', 'detenerMonitorPeriodicoMenu')
+    .addSeparator()
+    .addItem('Inicializar / Reparar Interfaz', 'inicializarConsolaUI')
+    .addItem('Instalar Triggers', 'instalarTriggersYUI')
     .addToUi();
 }
 
@@ -46,24 +62,58 @@ function instalarTriggersYUI() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
 
-  // 1. Trigger instalable onEdit para recargar BQ al cambiar Fecha (B4) o Batch (D4)
   ScriptApp.newTrigger('onEditInstalable')
     .forSpreadsheet(ss)
     .onEdit()
     .create();
 
-  // 2. Trigger cada 5 min (filtrado internamente de 7am a 6pm America/Mexico_City)
-  ScriptApp.newTrigger('triggerHorarioLaboral')
+  // Reactiva el monitor diario a las 15:00 (America/Mexico_City)
+  ScriptApp.newTrigger('iniciarMonitorDiario')
     .timeBased()
-    .everyMinutes(5)
+    .atHour(15)
+    .everyDays(1)
     .create();
 
-  SpreadsheetApp.getUi().alert('✅ Interfaz y triggers avanzados instalados correctamente.');
+  activarMonitorPeriodico_();
+
+  SpreadsheetApp.getUi().alert('Interfaz y triggers instalados (monitor cada 15 min de 3:00 pm a 11:00 pm).');
+}
+
+function iniciarMonitorDiario() {
+  PropertiesService.getScriptProperties().deleteProperty(PROP_DIA_COMPLETO);
+  activarMonitorPeriodico_();
+}
+
+function activarMonitorPeriodico_() {
+  const existe = ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'triggerHorarioLaboral');
+  if (!existe) {
+    ScriptApp.newTrigger('triggerHorarioLaboral')
+      .timeBased()
+      .everyMinutes(15)
+      .create();
+  }
+}
+
+function detenerMonitorPeriodico_() {
+  ScriptApp.getProjectTriggers()
+    .filter(t => t.getHandlerFunction() === 'triggerHorarioLaboral')
+    .forEach(t => ScriptApp.deleteTrigger(t));
+}
+
+function activarMonitorPeriodicoMenu() {
+  PropertiesService.getScriptProperties().deleteProperty(PROP_DIA_COMPLETO);
+  activarMonitorPeriodico_();
+  SpreadsheetApp.getUi().alert('Monitor automatico activado (cada 15 min de 3:00 pm a 11:00 pm).');
+}
+
+function detenerMonitorPeriodicoMenu() {
+  detenerMonitorPeriodico_();
+  SpreadsheetApp.getUi().alert('Monitor automatico pausado.');
 }
 
 function abrirPanelLateral() {
   const html = HtmlService.createHtmlOutputFromFile('SHIELD_Sidebar')
-    .setTitle('🛡️ Consola Forense SHIELD V2')
+    .setTitle('Consola Forense SHIELD V2')
     .setWidth(340);
   SpreadsheetApp.getUi().showSidebar(html);
 }
@@ -81,35 +131,216 @@ function onEditInstalable(e) {
 function triggerHorarioLaboral() {
   const ahora = new Date();
   const horaMx = Number(Utilities.formatDate(ahora, 'America/Mexico_City', 'H'));
-  if (horaMx < 7 || horaMx >= 18) return; // Solo opera de 7:00 am a 6:00 pm
+  if (horaMx < 15 || horaMx >= 23) return; // Opera unicamente de 3:00 pm a 11:00 pm
 
+  const hoy = Utilities.formatDate(ahora, 'America/Mexico_City', 'yyyy-MM-dd');
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty(PROP_DIA_COMPLETO) === hoy) {
+    detenerMonitorPeriodico_();
+    return;
+  }
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return;
+
+  try {
+    ejecutarCicloSincronizacion_(hoy, props);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function sincronizarTodoManual() {
+  const hoy = Utilities.formatDate(new Date(), 'America/Mexico_City', 'yyyy-MM-dd');
+  const props = PropertiesService.getScriptProperties();
+  const res = ejecutarCicloSincronizacion_(hoy, props);
+  SpreadsheetApp.getUi().alert(`Sincronizacion completada.\nCSVs Bandeja nuevos: ${res.bandejaCsvs}\nCSVs Estatus nuevos: ${res.estatusCsvs}\nArchivos organizados en subcarpeta: ${res.movidos}\nBigQuery ejecutado: ${res.bqEjecutado ? 'SI' : 'NO (sin pendientes)'}`);
+}
+
+function ejecutarCicloSincronizacion_(hoy, props) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const bandejaCsvs = ingerirCsvsBandeja_(ss, props);
+  const estatusRes = ingerirCsvsEstatus_(ss, props, hoy);
+  const movidos = organizarArchivosPorFecha_();
+
   const shBandeja = ss.getSheetByName(TAB_BANDEJA);
-  if (!shBandeja || shBandeja.getLastRow() < 2) return;
+  let bqEjecutado = false;
+  let hayPendientes = false;
 
-  const data = shBandeja.getDataRange().getDisplayValues();
-  const idxFecha = HEADERS_BANDEJA.indexOf('Fecha_Generacion');
-  const idxBatch = HEADERS_BANDEJA.indexOf('Batch_Lote');
-  const idxEstado = HEADERS_BANDEJA.indexOf('Estado_Carga');
+  if (shBandeja && shBandeja.getLastRow() >= 2) {
+    const data = shBandeja.getDataRange().getDisplayValues();
+    const idxFecha = HEADERS_BANDEJA.indexOf('Fecha_Generacion');
+    const idxBatch = HEADERS_BANDEJA.indexOf('Batch_Lote');
+    const idxEstado = HEADERS_BANDEJA.indexOf('Estado_Carga');
 
-  // Busca el último lote pendiente enviado por el agente
-  let targetFecha = null;
-  let targetBatch = null;
-  for (let i = data.length - 1; i >= 1; i--) {
-    if (String(data[i][idxEstado] || '').toUpperCase() === 'PENDIENTE') {
-      targetFecha = data[i][idxFecha];
-      targetBatch = data[i][idxBatch];
-      break;
+    let targetFecha = null;
+    let targetBatch = null;
+    for (let i = data.length - 1; i >= 1; i--) {
+      if (String(data[i][idxEstado] || '').toUpperCase() === 'PENDIENTE') {
+        targetFecha = data[i][idxFecha];
+        targetBatch = data[i][idxBatch];
+        hayPendientes = true;
+        break;
+      }
+    }
+
+    if (targetFecha) {
+      const shConsola = ss.getSheetByName(TAB_CONSOLA);
+      if (shConsola) {
+        shConsola.getRange('B4').setValue(targetFecha);
+        shConsola.getRange('D4').setValue(targetBatch || 'TODOS');
+      }
+      cargarEvidenciaDesdeBQ(targetFecha, targetBatch || 'TODOS');
+      bqEjecutado = true;
+      hayPendientes = false; // Ya fueron marcados como CARGADO
     }
   }
-  if (!targetFecha) return;
 
-  const shConsola = ss.getSheetByName(TAB_CONSOLA);
-  if (shConsola) {
-    shConsola.getRange('B4').setValue(targetFecha);
-    shConsola.getRange('D4').setValue(targetBatch || 'TODOS');
+  // Auto-apagado: si el día actual alcanzó TOTAL_BATCHES y no quedan pendientes en Bandeja
+  if (!hayPendientes && estatusRes.diaHoyCompleto) {
+    props.setProperty(PROP_DIA_COMPLETO, hoy);
+    detenerMonitorPeriodico_();
   }
-  cargarEvidenciaDesdeBQ(targetFecha, targetBatch || 'TODOS');
+
+  return { bandejaCsvs, estatusCsvs: estatusRes.nuevos, movidos, bqEjecutado };
+}
+
+function organizarArchivosPorFecha_() {
+  const root = DriveApp.getFolderById(ROOT_FOLDER_ID);
+  const files = root.getFiles();
+  const folderCache = {};
+  const reFecha = /(\d{4}-\d{2}-\d{2})/;
+  let movidos = 0;
+
+  while (files.hasNext()) {
+    const f = files.next();
+    const name = f.getName();
+    if (!/^(Informe_Hallazgos_SHIELD_|SHIELD_Bandeja_|Estatus_)/.test(name)) continue;
+    const m = name.match(reFecha);
+    if (!m) continue;
+    const fecha = m[1];
+
+    if (!folderCache[fecha]) {
+      const it = root.getFoldersByName(fecha);
+      folderCache[fecha] = it.hasNext() ? it.next() : root.createFolder(fecha);
+    }
+    f.moveTo(folderCache[fecha]);
+    movidos++;
+  }
+  return movidos;
+}
+
+function ingerirCsvsBandeja_(ss, props) {
+  const processed = new Set(safeJson_(props.getProperty(PROP_PROCESSED_BANDEJA), []));
+  const files = DriveApp.searchFiles("title contains 'SHIELD_Bandeja_' and trashed = false");
+  const nuevasFilas = [];
+  const nuevosIds = [];
+
+  let shBandeja = ss.getSheetByName(TAB_BANDEJA);
+  if (!shBandeja) {
+    inicializarConsolaUI();
+    shBandeja = ss.getSheetByName(TAB_BANDEJA);
+  }
+
+  const existentes = new Set();
+  if (shBandeja.getLastRow() >= 2) {
+    const cur = shBandeja.getRange(2, 1, shBandeja.getLastRow() - 1, 4).getDisplayValues();
+    cur.forEach(r => existentes.add(`${String(r[0]).trim()}|${String(r[3]).replace(/^'/, '').trim()}`));
+  }
+
+  while (files.hasNext()) {
+    const f = files.next();
+    const id = f.getId();
+    if (processed.has(id)) continue;
+
+    const csvText = f.getBlob().getDataAsString('UTF-8');
+    const parsed = Utilities.parseCsv(csvText);
+    for (let i = 1; i < parsed.length; i++) {
+      const row = parsed[i];
+      if (!row || row.length < 9) continue;
+      const fecha = String(row[0] || '').trim();
+      const trj = String(row[3] || '').replace(/^'/, '').trim();
+      if (!fecha || !trj) continue;
+      const key = `${fecha}|${trj}`;
+      if (existentes.has(key)) continue;
+      existentes.add(key);
+
+      const cleanRow = HEADERS_BANDEJA.map((_, cIdx) => {
+        let val = row[cIdx] !== undefined ? String(row[cIdx]).trim() : '';
+        if (cIdx === 3 || cIdx === 4) val = val.replace(/^'/, '');
+        if (cIdx === 14 && !val) val = 'PENDIENTE';
+        return val;
+      });
+      nuevasFilas.push(cleanRow);
+    }
+    nuevosIds.push(id);
+  }
+
+  if (nuevasFilas.length > 0) {
+    const startRow = shBandeja.getLastRow() + 1;
+    shBandeja.getRange(startRow, 4, nuevasFilas.length, 2).setNumberFormat('@');
+    shBandeja.getRange(startRow, 1, nuevasFilas.length, HEADERS_BANDEJA.length).setValues(nuevasFilas);
+  }
+
+  if (nuevosIds.length > 0) {
+    const updated = [...processed, ...nuevosIds].slice(-300);
+    props.setProperty(PROP_PROCESSED_BANDEJA, JSON.stringify(updated));
+  }
+  return nuevosIds.length;
+}
+
+function ingerirCsvsEstatus_(ss, props, hoy) {
+  const processed = new Set(safeJson_(props.getProperty(PROP_PROCESSED_ESTATUS), []));
+  const files = DriveApp.searchFiles("title contains 'Estatus_' and title contains '_Batch_' and trashed = false");
+  const nuevasFilas = [];
+  const nuevosIds = [];
+
+  while (files.hasNext()) {
+    const f = files.next();
+    const id = f.getId();
+    if (processed.has(id)) continue;
+
+    const csvText = f.getBlob().getDataAsString('UTF-8');
+    const parsed = Utilities.parseCsv(csvText);
+    for (let i = 1; i < parsed.length; i++) {
+      const row = parsed[i];
+      if (!row || row.length < 6 || !String(row[0] || '').trim()) continue;
+      nuevasFilas.push(HEADERS_BITACORA.map((_, cIdx) => row[cIdx] !== undefined ? String(row[cIdx]).trim() : ''));
+    }
+    nuevosIds.push(id);
+  }
+
+  let shBit = ss.getSheetByName(TAB_BITACORA);
+  if (!shBit && nuevasFilas.length > 0) {
+    shBit = ss.insertSheet(TAB_BITACORA);
+    shBit.getRange(1, 1, 1, HEADERS_BITACORA.length).setValues([HEADERS_BITACORA])
+      .setBackground('#3f203f').setFontColor('#ffffff').setFontWeight('bold');
+    shBit.setFrozenRows(1);
+  }
+
+  if (shBit && nuevasFilas.length > 0) {
+    const startRow = shBit.getLastRow() + 1;
+    shBit.getRange(startRow, 1, nuevasFilas.length, HEADERS_BITACORA.length).setValues(nuevasFilas);
+  }
+
+  if (nuevosIds.length > 0) {
+    const updated = [...processed, ...nuevosIds].slice(-300);
+    props.setProperty(PROP_PROCESSED_ESTATUS, JSON.stringify(updated));
+  }
+
+  let diaHoyCompleto = false;
+  if (shBit && shBit.getLastRow() >= 2) {
+    const rows = shBit.getDataRange().getDisplayValues().slice(1);
+    rows.forEach(r => {
+      if (String(r[0]).trim() === hoy && String(r[5]).toUpperCase().trim() === 'COMPLETADO') {
+        const bNum = Number(r[1] || 0);
+        const tBatches = Number(r[2] || 0);
+        if (tBatches > 0 && bNum >= tBatches) diaHoyCompleto = true;
+      }
+    });
+  }
+
+  return { nuevos: nuevosIds.length, diaHoyCompleto };
 }
 
 function cargarDesdeConsola() {
@@ -342,7 +573,7 @@ function inicializarConsolaUI() {
   sh.getRange('C4').setValue('Batch:').setFontWeight('bold').setFontColor('#3f203f');
   sh.getRange('B4').setBackground('#f9f5f8').setBorder(true, true, true, true, false, false, '#78256f', SpreadsheetApp.BorderStyle.SOLID).setHorizontalAlignment('center');
   sh.getRange('D4').setBackground('#f9f5f8').setBorder(true, true, true, true, false, false, '#78256f', SpreadsheetApp.BorderStyle.SOLID).setHorizontalAlignment('center');
-  sh.getRange('F4:I4').merge().setValue('💡 Cambia Fecha/Batch o usa 🛡️ SHIELD Forense -> Abrir Panel Lateral')
+  sh.getRange('F4:I4').merge().setValue('Cambia Fecha/Batch o usa SHIELD Forense -> Abrir Panel Lateral')
     .setFontColor('#7e7e7e').setFontStyle('italic');
   sh.getRange('J4:L4').merge().setFontColor('#7e7e7e').setHorizontalAlignment('right');
 
