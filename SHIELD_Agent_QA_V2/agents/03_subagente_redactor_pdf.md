@@ -60,7 +60,8 @@ WHERE b.FCH_GENERACION = DATE('<FECHA_PROCESO>')
 ORDER BY b.TRJ_NUM ASC;
 ```
 
-3. INVOCA OBLIGATORIAMENTE la herramienta de código Python (`file_and_coding_agent`) para ejecutar un script de `reportlab`/`weasyprint` (sin imágenes) que genere y guarde el archivo binario `<NOMBRE_PDF>` siguiendo estrictamente `Blueprint_Informe_Hallazgos_SHIELD.txt`:
+3. INVOCA OBLIGATORIAMENTE la herramienta de código Python (`file_and_coding_agent`) para ejecutar un script de `reportlab`/`weasyprint` (sin imágenes) que genere y guarde el archivo binario `<NOMBRE_PDF>` en **1 sola corrida limpia** siguiendo estrictamente `Blueprint_Informe_Hallazgos_SHIELD.txt`:
+   - **Plantilla obligatoria desde la corrida 1 (cero re-escalados):** Inicia siempre con `import os` en la línea 1; fija `topMargin=32`, `bottomMargin=30`, `leftMargin=28`, `rightMargin=28`, `Body=6.9pt` (`leading=8.2`), `TD=6.5pt`, `padding=1.2pt`. Si el PDF compila sin excepción ni error, **NO reescribas ni vuelvas a ejecutar Python** para ajustes estéticos.
    - **Estilos:** `#78256f` (primario), `#3f203f` (secundario), `#c62862` (acento), `#1f1f1f` (texto), `#999999` (legal), zebra `#f9f5f8`/`#ffffff`, bordes `#d9c8d7` (0.5pt), encabezado legal y pie en todas las hojas, mostrando los 16 dígitos completos de `TRJ_NUM`.
    - **SECCIÓN I (solo si `INCLUIR_PORTADA == TRUE`, máx 1 hoja):** Portada compacta, Resumen Ejecutivo Global, **Tabla Global 1** (distribución `ALTO`/`MEDIO`/`BAJO` + avance acumulado) y **Tabla Global 2** (matriz prioritaria con Off-Us y On-Us).
    - **SECCIÓN II (1 caso por página con `PageBreak`, primero `ALTO` luego `MEDIO`, todos completos):** 4 apartados y 5 tablas por cada caso asignado:
