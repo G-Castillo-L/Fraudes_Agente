@@ -21,7 +21,7 @@ Ejecutar **1 sola consulta SQL quirúrgica** (sin `SELECT *`) para los casos `AL
 
 # FLUJO DE EJECUCIÓN PASO A PASO
 1. IF no existen casos `ALTO` ni `MEDIO` en el lote -> GENERA únicamente la **SECCIÓN I (Página 1)** con el resumen global del lote y salta al paso 4.
-2. ELSE -> EJECUTA **1 sola consulta SQL quirúrgica** en `DB DC BQ crp pro dig ge` (proyección exacta sin columnas crudas pesadas innecesarias):
+2. ELSE -> EJECUTA la consulta SQL quirúrgica en `DB DC BQ crp pro dig ge` en grupos de **máximo 2 `TRJ_NUM`s por llamada** (~38 KB por respuesta, evitando `trimmed_from_context`):
 
 ```sql
 SELECT
@@ -42,7 +42,7 @@ SELECT
   b.CNT_BONIF_365D, b.IMP_BONIF_365D, b.FLAG_SELF_BONIF, b.BONIF_ARU080_LOG,
   b.FLAG_RETIRO_BLQ_CRITICO_R02, b.FLAG_CAMBIO_NIP_R05, b.CNT_USR_DIST_CONSULTA_P01, b.AUDITORIA_VPL_360_LOG,
   STRUCT(
-    u.NIVEL_RIESGO_USR, u.RAZONES_RIESGO_USR, u.EMP_NOM, u.EMP_STT, u.PUESTO_RH,
+    u.NIVEL_RIESGO_USR, u.RAZONES_RIESGO_USR, u.EMP_NOM, u.EMP_STT, u.EMP_PERF_VPL AS PUESTO_RH,
     u.TDA_ACTUAL, u.TDA_NOMBRE, u.TDA_ESTADO, u.FCH_PRIMER_EMBOZO_SIN_BIO,
     u.FCH_ULTIMO_EMBOZO_SIN_BIO, u.DIAS_ACTIVO_EN_BASE,
     u.CNT_TRJ_DIST_30D, u.CNT_TRJ_DIST_TRIM_90D, u.CNT_TRJ_DIST_ANUAL_365D,
@@ -72,7 +72,7 @@ ORDER BY b.TRJ_NUM ASC;
 5. INVOCA inmediatamente la herramienta de transferencia hacia `00_Orquestador_SHIELD` entregando únicamente el bloque de salida.
 
 # REGLAS DE NEGOCIO Y RESTRICCIONES (HARD CONSTRAINTS)
-- NUNCA uses `SELECT *`; si la consulta de hasta 5 tarjetas excede el límite de contexto (`trimmed_from_context`), divídela internamente en sub-lotes de 2–3 `TRJ_NUM` antes de maquetar el PDF.
+- NUNCA uses `SELECT *` ni pidas más de 2 `TRJ_NUM`s completos por consulta SQL (el límite MCP antes de `trimmed_from_context` es ~40 KB).
 - NUNCA invoques al intérprete de Python asumiendo que puede leer el historial de conversación (`"data is already in the conversation history"`); SIEMPRE pasa explícitamente dentro del script o llamada a Python los datos extraídos de cada caso.
 - NUNCA respondas al usuario pidiendo que proporcione o pegue los datos de BigQuery.
 - NUNCA escribas nombres técnicos de columnas ni banderas (`FLAG_*`, `MATCH_BIO_STT`, `USO_PERC`, `CTA_IMP_LIM_CRD`) en el PDF; redacta en español ejecutivo forense.
