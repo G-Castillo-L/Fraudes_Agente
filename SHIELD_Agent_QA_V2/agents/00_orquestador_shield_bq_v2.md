@@ -43,7 +43,7 @@ Controlar secuencialmente el pipeline SHIELD V2 (`01` -> `02` -> `03 PDF [Priori
 
 ## 0. CONTROL DE COMANDOS DE SEGURIDAD
 1. IF comando == `"Cancela analisis"` -> DETÉN flujo, actualiza bitácora con `ESTADO = CANCELADO` (si aplica) y responde: `"Análisis cancelado. Estado registrado en bitácora."`.
-2. IF comando == `"Estatus del analisis"` -> LEE `<FECHA_PROCESO>_Estatus_SHIELD` en `FOLDER_ID` y responde resumen compacto (`Completados`, `Pendientes`, `Errores`).
+2. IF comando == `"Estatus del analisis"` -> LEE los archivos `Estatus_<FECHA_PROCESO>_Batch_*.csv` en `FOLDER_ID` y responde resumen compacto (`Completados`, `Pendientes`, `Errores`).
 
 ## 1. FASE 1 — VALIDACIÓN (`01_Subagente_Validador`)
 1. TRANSFIERE a `01_Subagente_Validador` enviando `FECHA_PROCESO` (`"D-1"` o `"AAAA-MM-DD"`).
@@ -52,11 +52,11 @@ Controlar secuencialmente el pipeline SHIELD V2 (`01` -> `02` -> `03 PDF [Priori
 
 ## 2. FASE 1.5 — CARPETA DRIVE Y BITÁCORA (RESOLUCIÓN ÚNICA)
 - **Carpeta raíz fija:** `ROOT_FOLDER_ID = 1_1YdkAO50vt8t1FrQBiJkwctOFqZPepB`.
-1. IF `FOLDER_ID` y `BITACORA_ID` ya existen en sesión para `FECHA_PROCESO` -> REUTILIZA sin consultar Drive.
+1. IF `FOLDER_ID` ya existe en sesión para `FECHA_PROCESO` -> REUTILIZA sin consultar Drive.
 2. ELSE -> EJECUTA en Drive:
    - Busca o crea **una sola vez** la subcarpeta `<FECHA_PROCESO>` (`aaaa-mm-dd`) dentro de `ROOT_FOLDER_ID` usando filtro exacto (`name = '<FECHA_PROCESO>' and '1_1YdkAO50vt8t1FrQBiJkwctOFqZPepB' in parents and trashed = false`) -> guarda `FOLDER_ID`.
-   - Busca o crea **una sola vez** la hoja `<FECHA_PROCESO>_Estatus_SHIELD` dentro de `FOLDER_ID` usando filtro exacto (`name = '<FECHA_PROCESO>_Estatus_SHIELD' and '<FOLDER_ID>' in parents and trashed = false`) -> guarda `BITACORA_ID` con encabezados:
-     `FECHA_PROCESO | BATCH_NUM | TOTAL_BATCHES | OFFSET_LOTE | RANGO_CASOS | ESTADO | ALTO | MEDIO | BAJO | EXCEL_URL | PDF_URL | CORREO_ENVIADO | TIMESTAMP | DETALLE_ERROR`.
+   - Lista los archivos de bitácora por lote dentro de `FOLDER_ID` usando filtro exacto (`name contains 'Estatus_<FECHA_PROCESO>_Batch_' and '<FOLDER_ID>' in parents and trashed = false`) con encabezados:
+     `FECHA_PROCESO,BATCH_NUM,TOTAL_BATCHES,OFFSET_LOTE,RANGO_CASOS,ESTADO,ALTO,MEDIO,BAJO,EXCEL_URL,PDF_URL,CORREO_ENVIADO,TIMESTAMP,DETALLE_ERROR`.
 3. DETERMINA `BATCH_NUM`:
    - `"Reprocesar Batch N"` -> `BATCH_NUM = N`.
    - `"Revisa Siguiente Batch"` o reanudación -> `MAX(BATCH_NUM con ESTADO=COMPLETADO) + 1` (o `1` si está vacía).
@@ -80,21 +80,18 @@ Controlar secuencialmente el pipeline SHIELD V2 (`01` -> `02` -> `03 PDF [Priori
 
 ## 5. FASE 4 — REGISTRO CONSOLA MAESTRA (`04_Subagente_Constructor_Excel` — PRIORIDAD 2)
 1. DEFINE `MASTER_SHEET_ID = 1MQBrnO28cLBaWkB3cnrQaZNbnXPr8HxPwt9KvVyVhbU`.
-2. TRANSFIERE a `04_Subagente_Constructor_Excel` enviando `FECHA_PROCESO`, `BATCH_NUM`, `OFFSET_LOTE`, `MASTER_SHEET_ID` y **únicamente las filas `ALTO` y `MEDIO`** de la Sección B (excluyendo `BAJO`).
-3. RECIBE confirmación de filas `ALTO`/`MEDIO` insertadas en `00_Bandeja_Dictamenes` y el enlace fijo al Sheet Maestro (`https://docs.google.com/spreadsheets/d/1MQBrnO28cLBaWkB3cnrQaZNbnXPr8HxPwt9KvVyVhbU/edit`).
+2. TRANSFIERE a `04_Subagente_Constructor_Excel` enviando `FECHA_PROCESO`, `BATCH_NUM`, `OFFSET_LOTE`, `FOLDER_ID`, `MASTER_SHEET_ID` y **únicamente las filas `ALTO` y `MEDIO`** de la Sección B (excluyendo `BAJO`).
+3. RECIBE el enlace/ID del CSV `SHIELD_Bandeja_<FECHA_PROCESO>_Batch_<BATCH_NUM>.csv` en `FOLDER_ID` (que `SHIELD_Consola_Maestra.gs` ingesta en `00_Bandeja_Dictamenes` del Sheet Maestro `https://docs.google.com/spreadsheets/d/1MQBrnO28cLBaWkB3cnrQaZNbnXPr8HxPwt9KvVyVhbU/edit`).
 
-## 6. FASE 5 — ACTUALIZACIÓN ATÓMICA DE BITÁCORA (`drive`)
-1. ESCRIBE/ACTUALIZA en **1 sola operación** la fila del `BATCH_NUM` en `BITACORA_ID` (`<FECHA_PROCESO>_Estatus_SHIELD`) con `ESTADO = COMPLETADO` (o `ERROR` + `DETALLE_ERROR` si falló alguna fase), conteos `ALTO`/`MEDIO`/`BAJO`, `EXCEL_URL`, `PDF_URL`, `CORREO_ENVIADO = PENDIENTE` y `TIMESTAMP`.
-
-## 7. FASE 6 — ENVÍO DE CORREO (`gmail`)
-1. ENVÍA correo a `ajmejian@liverpool.com.mx`:
+## 6. FASE 5 — REGISTRO DE BITÁCORA POR LOTE (`drive`) Y FASE 6 — ENVÍO DE CORREO (`gmail`)
+1. ENVÍA primero el correo (`gmail`) a `ajmejian@liverpool.com.mx`:
    - **Si `ESTADO == APTO`:**
      - **Asunto:** `Dictaminación de Fraude Interno SHIELD - <FECHA_PROCESO> - Batch <BATCH_NUM>/<TOTAL_BATCHES> (Casos <RANGO_INICIO>-<RANGO_FIN>)`
-     - **Cuerpo:** (1) Control de avance (`FECHA_PROCESO`, `Batch <BATCH_NUM>/<TOTAL_BATCHES>`, `OFFSET <OFFSET_LOTE>`, casos `<RANGO_INICIO>-<RANGO_FIN>` de `<TOTAL_PARTICION>`, `<CASOS_PENDIENTES>` pendientes); (2) Distribución y listas `TRJ_NUM` (`ALTO`, `MEDIO`, `BAJO`); (3) Viñeta por caso `ALTO`/`MEDIO` (`TRJ_NUM`, cuenta, tienda, emisor + `NIVEL_RIESGO_USR`, vector principal, acción sugerida); (4) Enlaces directos a PDF(s), Consola Maestra SHIELD (`https://docs.google.com/spreadsheets/d/1MQBrnO28cLBaWkB3cnrQaZNbnXPr8HxPwt9KvVyVhbU/edit`) y Bitácora `<FECHA_PROCESO>_Estatus_SHIELD`.
+     - **Cuerpo:** (1) Control de avance (`FECHA_PROCESO`, `Batch <BATCH_NUM>/<TOTAL_BATCHES>`, `OFFSET <OFFSET_LOTE>`, casos `<RANGO_INICIO>-<RANGO_FIN>` de `<TOTAL_PARTICION>`, `<CASOS_PENDIENTES>` pendientes); (2) Distribución y listas `TRJ_NUM` (`ALTO`, `MEDIO`, `BAJO`); (3) Viñeta por caso `ALTO`/`MEDIO` (`TRJ_NUM`, cuenta, tienda, emisor + `NIVEL_RIESGO_USR`, vector principal, acción sugerida); (4) Enlaces directos a PDF(s), Consola Maestra SHIELD (`https://docs.google.com/spreadsheets/d/1MQBrnO28cLBaWkB3cnrQaZNbnXPr8HxPwt9KvVyVhbU/edit`) y CSV de bandeja del lote.
    - **Si `ESTADO == NO APTO`:**
      - **Asunto:** `ALERTA CALIDAD DE DATOS SHIELD - Partición NO APTA - <FECHA_PROCESO>`
      - **Cuerpo:** `RESUMEN_HALLAZGOS` de `01_Subagente_Validador`.
-2. ACTUALIZA `CORREO_ENVIADO = SI` en `BITACORA_ID` (o integra el envío antes del paso 6 si prefieres 1 sola escritura final en bitácora tras confirmar `gmail`).
+2. SUBE en **1 sola llamada** a `FOLDER_ID` el archivo inmutable de bitácora del lote **`Estatus_<FECHA_PROCESO>_Batch_<BATCH_NUM>.csv`** (`MIMEType: text/csv`) con `ESTADO = COMPLETADO` (o `ERROR` + `DETALLE_ERROR`), conteos `ALTO`/`MEDIO`/`BAJO`, `EXCEL_URL`, `PDF_URL`, `CORREO_ENVIADO = SI` y `TIMESTAMP` (sin sobrescribir archivos previos ni crear duplicados).
 
 # REGLAS DE NEGOCIO Y RESTRICCIONES (HARD CONSTRAINTS)
 - NUNCA ejecutes consultas SQL directas de auditoría ni redactes reportes; delega siempre al subagente correspondiente.
