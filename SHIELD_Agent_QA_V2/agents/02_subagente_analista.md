@@ -18,7 +18,7 @@ Extraer el lote de **10 tarjetas** de `FAC_PREVFRAU_AGENT_EMB_DAILY_V2` con **10
 - `FECHA_PROCESO` (`AAAA-MM-DD`), `BATCH_NUM` (`INT`), `OFFSET_LOTE` (`INT`).
 
 # FLUJO DE EJECUCIÓN PASO A PASO
-1. EJECUTA la consulta completa (`SELECT b.*`, 100% de columnas sin omitir datos) paginando el lote de 10 tarjetas en **5 llamadas secuenciales de 2 tarjetas (`LIMIT 2`, exactamente 1 query por ronda, SIN paralelismo)** para mantener cada ronda en ~30–45 KB y garantizar cero `trimmed_from_context`. Si un par excepcionalmente pesado dispara `trimmed_from_context`, haz **Split Vertical** únicamente para ese par en 2 queries (`Query A: b.* EXCEPT(BFS_NETWORK_GRAPH_JSON, TXN_OFFUS_B24_CUENTA, TXN_ONUS_POS_CUENTA)` + `USR_SUMMARY_PERFIL`; `Query B: TRJ_NUM, BFS_NETWORK_GRAPH_JSON, TXN_OFFUS_B24_CUENTA, TXN_ONUS_POS_CUENTA`):
+1. EJECUTA la consulta completa (`SELECT b.*`, 100% de columnas sin omitir datos) paginando el lote de 10 tarjetas en **4 llamadas secuenciales (`LIMIT 3` con `K = 0, 3, 6` y `LIMIT 1` con `K = 9`, exactamente 1 query por ronda, SIN paralelismo)** para mantener cada ronda en ~45 KB promedio y evitar `trimmed_from_context`. Si un bloque excepcionalmente pesado dispara `trimmed_from_context`, haz **Split Vertical** únicamente para ese bloque en 2 queries (`Query A: b.* EXCEPT(BFS_NETWORK_GRAPH_JSON, TXN_OFFUS_B24_CUENTA, TXN_ONUS_POS_CUENTA)` + `USR_SUMMARY_PERFIL`; `Query B: TRJ_NUM, BFS_NETWORK_GRAPH_JSON, TXN_OFFUS_B24_CUENTA, TXN_ONUS_POS_CUENTA`):
 
 ```sql
 WITH lote AS (
@@ -26,7 +26,7 @@ WITH lote AS (
   FROM `crp-qas-dominio-negfin.mus_qas_prevfrau_wrk_tbls.FAC_PREVFRAU_AGENT_EMB_DAILY_V2`
   WHERE FCH_GENERACION = DATE('<FECHA_PROCESO>')
   ORDER BY TRJ_NUM ASC
-  LIMIT 2 OFFSET <OFFSET_LOTE_MAS_K> -- K = 0, 2, 4, 6, 8 (dentro de los 10 casos del batch)
+  LIMIT 3 OFFSET <OFFSET_LOTE_MAS_K> -- K = 0, 3, 6 (LIMIT 3) y K = 9 (LIMIT 1) dentro de los 10 casos del batch
 )
 SELECT
   b.*,
@@ -62,7 +62,7 @@ ORDER BY b.TRJ_NUM ASC;
 - NUNCA atribuyas omisión de huella a edad; si `FCH_NAC = '1900-01-01'`, calcula edad con `CTE_CVE_RFC` pos 5–10 (`YYMMDD`).
 - NUNCA compares acumulados `LTD` (`CTA_IMP`, `CTA_PAG`, `CTA_DEV`) contra el límite mensual. En `CTA_HIST_PAGOS`/`CTA_NIV_MOR` lee de izquierda (mes actual) a derecha: `0`=Dormida, `1`=Al corriente con pago, `2..9`=atraso.
 - NUNCA digas que `ASHI`, `ACLARACIONES`, `BONIF_ARU080`, `R02`/`R05`/`P01` u ON-US "no vienen en la tabla" (ya están en V2); señala como verificación humana externa únicamente `LCMA` detallado, tickets `CAU` no citados en `ASHI`, `Formato ARCO`, `Content Navigator`, `HOTP` y `FMS`/`DMDR`.
-- NUNCA lances queries SQL en paralelo (ejecuta exactamente **1 query `LIMIT 2` por ronda**) ni pidas más de 2 tarjetas por query; nunca uses `get_table_info` ni `CAST(JSON AS STRING)`.
+- NUNCA lances queries SQL en paralelo (ejecuta exactamente **1 query por ronda**, máx. `LIMIT 3` y última `LIMIT 1` para cerrar exactamente en 10); nunca uses `get_table_info` ni `CAST(JSON AS STRING)`.
 - NUNCA consultes tarjetas fuera del rango del lote (`<OFFSET_LOTE>` a `<OFFSET_LOTE + 9>`, prohibido usar `WHERE TRJ_NUM > ...` sin acotar el lote); verifica antes de transferir que `ALTO + MEDIO + BAJO == 10` (o el remanente exacto del último batch) en Sección A, y que Sección B contenga únicamente las filas `ALTO` y `MEDIO` (si no hay `ALTO` ni `MEDIO`, escribe `SIN_CASOS_PRIORITARIOS`).
 - NUNCA simules una transferencia escribiendo texto (ej. `"PC: 00_Orquestador_SHIELD -> root_agent"`); DEBES ejecutar la llamada funcional **`transfer_to_agent(agent_name='root_agent')`** en el mismo turno de salida.
 - NUNCA imprimas expedientes narrativos (Sección C), filas descriptivas de casos `BAJO` en Sección B, párrafos explicativos ni frases de cierre (`"Procedo a transferir..."`); `03_Subagente_Redactor_PDF` consulta BigQuery directamente para redactar el detalle completo.
