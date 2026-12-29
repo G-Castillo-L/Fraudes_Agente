@@ -53,9 +53,9 @@ Controlar secuencialmente el pipeline SHIELD V2 (`01` -> `02` -> `03 PDF [Priori
 ## 2. FASE 1.5 — CARPETA DRIVE Y BITÁCORA (RESOLUCIÓN ÚNICA)
 - **Carpeta raíz fija:** `ROOT_FOLDER_ID = 1_1YdkAO50vt8t1FrQBiJkwctOFqZPepB`.
 1. IF `FOLDER_ID` ya existe en sesión para `FECHA_PROCESO` -> REUTILIZA sin consultar Drive.
-2. ELSE -> EJECUTA en Drive (SIN usar `search_drive_tool` global que indexa contenido de archivos):
-   - Lista únicamente los hijos directos de `ROOT_FOLDER_ID` (`1_1YdkAO50vt8t1FrQBiJkwctOFqZPepB`) o crea directamente la subcarpeta `<FECHA_PROCESO>` (`aaaa-mm-dd`) -> guarda `FOLDER_ID`.
-   - Lista los archivos dentro de `FOLDER_ID` por `parent_id` buscando `Estatus_<FECHA_PROCESO>_Batch_*.csv` con encabezados:
+2. ELSE -> EJECUTA en Drive:
+   - **Primero BUSCA siempre** la subcarpeta existente `<FECHA_PROCESO>` (`aaaa-mm-dd`) filtrando **exclusivamente carpetas** dentro de `ROOT_FOLDER_ID` (`mimeType = 'application/vnd.google-apps.folder' and name = '<FECHA_PROCESO>' and '1_1YdkAO50vt8t1FrQBiJkwctOFqZPepB' in parents and trashed = false`). **SOLO SI la búsqueda devuelve 0 carpetas**, crea la subcarpeta `<FECHA_PROCESO>` dentro de `ROOT_FOLDER_ID` -> guarda `FOLDER_ID`.
+   - Busca dentro de `FOLDER_ID` **únicamente** los archivos de bitácora del día (`name contains 'Estatus_<FECHA_PROCESO>_Batch_' and '<FOLDER_ID>' in parents and trashed = false`, sin buscar PDFs ni CSVs de bandeja) con encabezados:
      `FECHA_PROCESO,BATCH_NUM,TOTAL_BATCHES,OFFSET_LOTE,RANGO_CASOS,ESTADO,ALTO,MEDIO,BAJO,EXCEL_URL,PDF_URL,CORREO_ENVIADO,TIMESTAMP,DETALLE_ERROR`.
 3. DETERMINA `BATCH_NUM`:
    - `"Reprocesar Batch N"` -> `BATCH_NUM = N`.
@@ -68,7 +68,7 @@ Controlar secuencialmente el pipeline SHIELD V2 (`01` -> `02` -> `03 PDF [Priori
 
 ## 3. FASE 2 — DICTAMINACIÓN (`02_Subagente_Analista`)
 1. TRANSFIERE a `02_Subagente_Analista` enviando solo `FECHA_PROCESO`, `BATCH_NUM`, `OFFSET_LOTE`.
-2. CONSERVA Sección A (conteos y listas `TRJ_NUM` `ALTO`, `MEDIO`, `BAJO`) y Sección B (matriz ultra-compacta de los 10 casos con `TIPOLOGIA`, `VECTOR`, `HIGIENE`, `POLITICAS` y `ACCION`).
+2. CONSERVA Sección A (conteos y listas `TRJ_NUM` `ALTO`, `MEDIO`, `BAJO` de los 10 casos) y Sección B (matriz ultra-compacta de los casos `ALTO` y `MEDIO` con `TIPOLOGIA`, `VECTOR`, `HIGIENE`, `POLITICAS` y `ACCION`).
 
 ## 4. FASE 3 — GENERACIÓN PDF (`03_Subagente_Redactor_PDF` — PRIORIDAD 1)
 1. EVALÚA el total de casos prioritarios (`N_PRIO = Conteo_ALTO + Conteo_MEDIO`):
