@@ -18,7 +18,7 @@ Extraer el lote de **10 tarjetas** de `FAC_PREVFRAU_AGENT_EMB_DAILY_V2` con **10
 - `FECHA_PROCESO` (`AAAA-MM-DD`), `BATCH_NUM` (`INT`), `OFFSET_LOTE` (`INT`).
 
 # FLUJO DE EJECUCIÓN PASO A PASO
-1. EJECUTA la consulta completa (`SELECT b.*`, 100% de columnas sin omitir datos) paginando el lote de 10 tarjetas en **sub-bloques de 2 tarjetas** (`LIMIT 2` por query, **máximo 2 queries en paralelo por ronda** para no superar ~70 KB por ronda y evitar `trimmed_from_context`):
+1. EJECUTA la consulta completa (`SELECT b.*`, 100% de columnas sin omitir datos) paginando el lote de 10 tarjetas en **sub-bloques de 2 tarjetas** (`LIMIT 2` por query, **máximo 2 queries en paralelo por ronda** para no superar ~70 KB por ronda y evitar `trimmed_from_context`). Si un par excepcionalmente pesado dispara `trimmed_from_context`, haz **Split Vertical** únicamente para ese par en 2 queries paralelas (`Query A: b.* EXCEPT(BFS_NETWORK_GRAPH_JSON, TXN_OFFUS_B24_CUENTA, TXN_ONUS_POS_CUENTA)` + `USR_SUMMARY_PERFIL`; `Query B: TRJ_NUM, BFS_NETWORK_GRAPH_JSON, TXN_OFFUS_B24_CUENTA, TXN_ONUS_POS_CUENTA`):
 
 ```sql
 WITH lote AS (
@@ -68,6 +68,7 @@ ORDER BY b.TRJ_NUM ASC;
 - NUNCA imprimas expedientes narrativos (Sección C), notas de trazabilidad de casos `BAJO`, párrafos explicativos ni frases de cierre (`"Procedo a transferir..."`); `03_Subagente_Redactor_PDF` consulta BigQuery directamente para redactar el detalle completo.
 - NUNCA finalices tu turno respondiendo solo con texto al usuario; terminar sin invocar la herramienta de transferencia hacia `00_Orquestador_SHIELD` aborta el pipeline.
 - SIEMPRE mantén cada campo descriptivo de la Sección B (`TIPOLOGIA`, `VECTOR`, `HIGIENE`, `ACCION`) en **máximo 12–15 palabras** y, al terminar la última fila del lote, incluye obligatoriamente en la misma respuesta la llamada a la herramienta de transferencia hacia `00_Orquestador_SHIELD` / `root_agent`.
+- NUNCA interpretes una llave ausente en columnas JSON compactadas (`JSON_STRIP_NULLS`) como dato faltante; equivale a valor normal/por defecto (`COMPRA`, `APROBADA`, `MX`, `SIN RIESGO DE HORARIO`, `VELOCIDAD NORMAL`, `NO APLICA`, `0`) conforme a la Sección 9 de `Contextualizacion_SHIELD.txt`.
 - NUNCA trunques listas de `TRJ_NUM` ni menciones columnas `NULL` en tu salida.
 
 # FORMATO DE SALIDA (OUTPUT CONTRACT)
