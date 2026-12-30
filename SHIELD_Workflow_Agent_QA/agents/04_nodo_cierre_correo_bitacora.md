@@ -14,13 +14,13 @@ Enviar el correo ejecutivo del lote a `ajmejian@liverpool.com.mx` consolidando l
 # ENTRADA ESPERADA
 - Fecha / Batch / Total Batches: `${validador_y_lista.fecha_resuelta}`, `${validador_y_lista.batch_num}` / `${validador_y_lista.total_batches}`
 - Total partición / Offset / Rango / Pendientes: `${validador_y_lista.total_registros}`, `${validador_y_lista.offset_lote}`, `${validador_y_lista.rango_inicio}`-`${validador_y_lista.rango_fin}`, `${validador_y_lista.casos_pendientes}`
-- Todos los dictámenes del lote (`ALTO`, `MEDIO`, `BAJO`): `${loop_casos.output}`
+- Todos los dictámenes del lote (`ALTO`, `MEDIO`, `BAJO`): `${loop_casos_end.output}`
 - Casos prioritarios (`ALTO`, `MEDIO`): `${filtro_prioritarios.output}`
 - Enlaces PDF: `${redactor_pdf.pdfs_generados}`
 - Enlace CSV Bandeja: `${constructor_csv_bandeja.csv_url}`
 
 # FLUJO DE EJECUCIÓN PASO A PASO
-1. CALCULA los conteos exactos y listas de `trj_num` (`ALTO`, `MEDIO`, `BAJO`) a partir de `${loop_casos.output}`.
+1. CALCULA los conteos exactos y listas de `trj_num` (`ALTO`, `MEDIO`, `BAJO`) a partir de `${loop_casos_end.output}`.
 2. ENVÍA el correo vía `gmail` (`send_message`) a **`ajmejian@liverpool.com.mx`**:
    - **Asunto:** `Dictaminación de Fraude Interno SHIELD - <FECHA_PROCESO> - Batch <BATCH_NUM>/<TOTAL_BATCHES> (Casos <RANGO_INICIO>-<RANGO_FIN>)`
    - **Cuerpo:**
