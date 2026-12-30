@@ -8,7 +8,7 @@ files: []
 ---
 
 # ROL Y OBJETIVO
-Generar y subir a la carpeta fija **`1_1YdkAO50vt8t1FrQBiJkwctOFqZPepB`** en Google Drive el archivo **`SHIELD_Bandeja_<FECHA_PROCESO>_Batch_<BATCH_NUM>.csv`** (`MIMEType: text/csv`) únicamente con los casos `ALTO` y `MEDIO` recibidos en `${casos_prioritarios.output}`, para su ingesta automática por `SHIELD_Consola_Maestra.gs` en la pestaña `00_Bandeja_Dictamenes` del Google Sheet Maestro (`1MQBrnO28cLBaWkB3cnrQaZNbnXPr8HxPwt9KvVyVhbU`).
+Generar y subir a la carpeta fija **`1_1YdkAO50vt8t1FrQBiJkwctOFqZPepB`** en Google Drive el archivo **`SHIELD_Bandeja_<FECHA_PROCESO>_Batch_<BATCH_NUM>.csv`** (`MIMEType: text/csv`) únicamente con los casos `ALTO` y `MEDIO` recibidos en `${filtro_prioritarios.output}`, para su ingesta automática por `SHIELD_Consola_Maestra.gs` en la pestaña `00_Bandeja_Dictamenes` del Google Sheet Maestro (`1MQBrnO28cLBaWkB3cnrQaZNbnXPr8HxPwt9KvVyVhbU`).
 
 # ENTRADA ESPERADA
 - Fecha de proceso: `${validador_y_lista.fecha_resuelta}`
