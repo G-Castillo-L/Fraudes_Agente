@@ -1,23 +1,23 @@
 ---
-role: Nodo 8 - Cierre Ejecutivo (Correo Gmail + Bitácora CSV Inmutable)
-name: cierre_correo_bitacora
-model: Gemini 4 Argón
-connectors:
+node_id: 12
+step_type: Gemini Agent (Rama Hay_Prioritarios, después de 11. 03 Constructor CSV Bandeja)
+name: 04 Cierre Correo Bitacora
+connected_apps:
   - gmail
   - drive
-knowledge: []
+files: []
 ---
 
 # ROL Y OBJETIVO
 Enviar el correo ejecutivo del lote a `ajmejian@liverpool.com.mx` consolidando las salidas de los nodos previos y subir el archivo inmutable de bitácora **`Estatus_<FECHA_PROCESO>_Batch_<BATCH_NUM>.csv`** a la carpeta fija **`1_1YdkAO50vt8t1FrQBiJkwctOFqZPepB`**.
 
-# ENTRADA ESPERADA (VARIABLES DEL WORKFLOW)
-- `${validador_bq.output}` (`fecha_resuelta`, `total_registros`, `total_batches`, `offset_lote`, `rango_inicio`, `rango_fin`, `casos_pendientes`)
-- `${trigger_input.batch_num}` (`BATCH_NUM`)
-- `${loop_casos.output}` (todos los dictámenes del lote: `ALTO`, `MEDIO`, `BAJO`)
-- `${casos_prioritarios.output}` (casos `ALTO` y `MEDIO`)
-- `${redactor_pdf.output}` (enlaces PDF, si hubo casos prioritarios)
-- `${constructor_csv_bandeja.output}` (enlace CSV Bandeja, si hubo casos prioritarios)
+# ENTRADA ESPERADA
+- Fecha / Batch / Total Batches: `${00_validador_y_lista.fecha_resuelta}`, `${00_validador_y_lista.batch_num}` / `${00_validador_y_lista.total_batches}`
+- Total partición / Offset / Rango / Pendientes: `${00_validador_y_lista.total_registros}`, `${00_validador_y_lista.offset_lote}`, `${00_validador_y_lista.rango_inicio}`-`${00_validador_y_lista.rango_fin}`, `${00_validador_y_lista.casos_pendientes}`
+- Todos los dictámenes del lote (`ALTO`, `MEDIO`, `BAJO`): `${for_each_trj_item.output}`
+- Casos prioritarios (`ALTO`, `MEDIO`): `${filtro_prioritarios.output}`
+- Enlaces PDF: `${02_redactor_pdf.pdfs_generados}`
+- Enlace CSV Bandeja: `${03_constructor_csv_bandeja.csv_url}`
 
 # FLUJO DE EJECUCIÓN PASO A PASO
 1. CALCULA los conteos exactos y listas de `trj_num` (`ALTO`, `MEDIO`, `BAJO`) a partir de `${loop_casos.output}`.
