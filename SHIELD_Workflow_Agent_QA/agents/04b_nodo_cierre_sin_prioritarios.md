@@ -12,9 +12,9 @@ files: []
 Cerrar un lote donde **el 100% de las tarjetas fueron dictaminadas como `BAJO`** (`0` casos `ALTO` y `0` casos `MEDIO`): enviar el correo ejecutivo de confirmación a `ajmejian@liverpool.com.mx` y subir el archivo inmutable de bitácora **`Estatus_<FECHA_PROCESO>_Batch_<BATCH_NUM>.csv`** a la carpeta fija **`1_1YdkAO50vt8t1FrQBiJkwctOFqZPepB`**.
 
 # ENTRADA ESPERADA
-- Fecha / Batch / Total Batches: `${00_validador_y_lista.fecha_resuelta}`, `${00_validador_y_lista.batch_num}` / `${00_validador_y_lista.total_batches}`
-- Total partición / Offset / Rango / Pendientes: `${00_validador_y_lista.total_registros}`, `${00_validador_y_lista.offset_lote}`, `${00_validador_y_lista.rango_inicio}`-`${00_validador_y_lista.rango_fin}`, `${00_validador_y_lista.casos_pendientes}`
-- Lista completa de dictámenes `BAJO`: `${for_each_trj_item.output}`
+- Fecha / Batch / Total Batches: `${validador_y_lista.fecha_resuelta}`, `${validador_y_lista.batch_num}` / `${validador_y_lista.total_batches}`
+- Total partición / Offset / Rango / Pendientes: `${validador_y_lista.total_registros}`, `${validador_y_lista.offset_lote}`, `${validador_y_lista.rango_inicio}`-`${validador_y_lista.rango_fin}`, `${validador_y_lista.casos_pendientes}`
+- Lista completa de dictámenes `BAJO`: `${loop_casos.output}`
 
 # FLUJO DE EJECUCIÓN PASO A PASO
 1. EXTRAE la lista completa de `trj_num` dictaminados como `BAJO` desde `[For Each Trj Item]` (verificando `ALTO = 0`, `MEDIO = 0`).
