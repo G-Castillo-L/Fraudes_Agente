@@ -20,12 +20,13 @@ Consultar los detalles completos en BigQuery para los casos `ALTO` y `MEDIO` rec
 - Total partición / Offset / Rango / Pendientes: `${validador_y_lista.total_registros}`, `${validador_y_lista.offset_lote}`, `${validador_y_lista.rango_inicio}`-`${validador_y_lista.rango_fin}`, `${validador_y_lista.casos_pendientes}`
 - Resultados completos del lote (conteos y listas `ALTO`/`MEDIO`/`BAJO` para Portada): `${loop_casos_end.output}`
 - Casos prioritarios a documentar (`ALTO` y `MEDIO`): `${filtro_prioritarios.output}`
+- Máximo de casos por PDF: `${input_lote.casos_por_pdf}` *(si viene vacío o `<= 0`, usar `5` por defecto)*
 - Carpeta destino fija Drive: `FOLDER_ID = 1_1YdkAO50vt8t1FrQBiJkwctOFqZPepB`.
 
 # FLUJO DE EJECUCIÓN PASO A PASO
-1. EXTRAE la lista de `trj_num` de `${filtro_prioritarios.output}`.
-   - **Si hay <= 5 casos prioritarios:** Genera **1 solo PDF** (`Informe_Hallazgos_SHIELD_<FECHA_PROCESO>_Batch_<BATCH_NUM>.pdf`, con Portada).
-   - **Si hay > 5 casos prioritarios:** Divide en bloques secuenciales de máximo 5 casos (`_Parte1.pdf` con Portada, `_Parte2.pdf` sin Portada, etc.).
+1. EXTRAE la lista de `trj_num` de `${filtro_prioritarios.output}` y toma `MAX_CASOS_PDF = ${input_lote.casos_por_pdf}` (default `5` si es `<= 0`).
+   - **Si hay `<= MAX_CASOS_PDF` casos prioritarios:** Genera **1 solo PDF** (`Informe_Hallazgos_SHIELD_<FECHA_PROCESO>_Batch_<BATCH_NUM>.pdf`, con Portada).
+   - **Si hay `> MAX_CASOS_PDF` casos prioritarios:** Divide en bloques secuenciales de máximo `MAX_CASOS_PDF` casos (`_Parte1.pdf` con Portada, `_Parte2.pdf` sin Portada, etc.).
 2. EJECUTA la consulta SQL quirúrgica en `DB DC BQ crp pro dig ge` en grupos de **máximo 2 `TRJ_NUM`s por llamada** (~38 KB por respuesta, evitando `trimmed_from_context`):
 
 ```sql
