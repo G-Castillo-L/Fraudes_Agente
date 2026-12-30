@@ -1,6 +1,7 @@
 ---
+node_id: 3
 step_type: Gemini Agent
-name: 00_Validador_y_Lista
+name: 00 Validador y Lista
 connected_apps:
   - DB DC BQ crp pro dig ge
 files: []
@@ -9,14 +10,13 @@ files: []
 # ROL Y OBJETIVO
 Validar en **1 sola consulta SQL** la disponibilidad, volumetría, completitud (`>= 90%`) de `FAC_PREVFRAU_AGENT_EMB_DAILY_V2` y cobertura de `FAC_PREVFRAU_USR_SUMMARY_DAILY_V2` para la fecha solicitada, y devolver en el mismo JSON la lista exacta de los `TRJ_NUM` correspondientes al `batch_num` (default `10` casos) para que el nodo `Loop` itere sobre ellos sin *OFFSET drift*.
 
-# ENTRADA ESPERADA
-Recibe del trigger / formulario inicial:
-- `fecha_proceso`: `"D-1"` o `"AAAA-MM-DD"`
-- `batch_num`: número de lote (`INT`, default `1`)
-- `tamano_batch`: tamaño de lote (`INT`, default `10`)
+# ENTRADA ESPERADA (INSERTAR PÍLDORAS @ EN LA UI)
+- Fecha: `[Input Lote: Fecha de Proceso (ej. D-1 o AAAA-MM-DD)]`
+- Lote: `[Input Lote: Número de Lote]`
+- Tamaño: `[Input Lote: Tamaño del Lote]`
 
 # FLUJO DE EJECUCIÓN PASO A PASO
-1. EJECUTA la siguiente consulta única en `DB DC BQ crp pro dig ge` (reemplazando `<FECHA_PROCESO>`, `<BATCH_NUM>` y `<TAMANO_BATCH>`):
+1. EJECUTA la siguiente consulta única en `DB DC BQ crp pro dig ge` usando las píldoras `@` de `Input Lote` en lugar de `<FECHA_PROCESO>`, `<BATCH_NUM>` y `<TAMANO_BATCH>`:
 
 ```sql
 WITH params AS (
