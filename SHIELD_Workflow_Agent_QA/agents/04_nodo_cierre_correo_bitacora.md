@@ -12,12 +12,12 @@ files: []
 Enviar el correo ejecutivo del lote a `ajmejian@liverpool.com.mx` consolidando las salidas de los nodos previos y subir el archivo inmutable de bitácora **`Estatus_<FECHA_PROCESO>_Batch_<BATCH_NUM>.csv`** a la carpeta fija **`1_1YdkAO50vt8t1FrQBiJkwctOFqZPepB`**.
 
 # ENTRADA ESPERADA
-- Fecha / Batch / Total Batches: `${00_validador_y_lista.fecha_resuelta}`, `${00_validador_y_lista.batch_num}` / `${00_validador_y_lista.total_batches}`
-- Total partición / Offset / Rango / Pendientes: `${00_validador_y_lista.total_registros}`, `${00_validador_y_lista.offset_lote}`, `${00_validador_y_lista.rango_inicio}`-`${00_validador_y_lista.rango_fin}`, `${00_validador_y_lista.casos_pendientes}`
-- Todos los dictámenes del lote (`ALTO`, `MEDIO`, `BAJO`): `${for_each_trj_item.output}`
+- Fecha / Batch / Total Batches: `${validador_y_lista.fecha_resuelta}`, `${validador_y_lista.batch_num}` / `${validador_y_lista.total_batches}`
+- Total partición / Offset / Rango / Pendientes: `${validador_y_lista.total_registros}`, `${validador_y_lista.offset_lote}`, `${validador_y_lista.rango_inicio}`-`${validador_y_lista.rango_fin}`, `${validador_y_lista.casos_pendientes}`
+- Todos los dictámenes del lote (`ALTO`, `MEDIO`, `BAJO`): `${loop_casos.output}`
 - Casos prioritarios (`ALTO`, `MEDIO`): `${filtro_prioritarios.output}`
-- Enlaces PDF: `${02_redactor_pdf.pdfs_generados}`
-- Enlace CSV Bandeja: `${03_constructor_csv_bandeja.csv_url}`
+- Enlaces PDF: `${redactor_pdf.pdfs_generados}`
+- Enlace CSV Bandeja: `${constructor_csv_bandeja.csv_url}`
 
 # FLUJO DE EJECUCIÓN PASO A PASO
 1. CALCULA los conteos exactos y listas de `trj_num` (`ALTO`, `MEDIO`, `BAJO`) a partir de `${loop_casos.output}`.
