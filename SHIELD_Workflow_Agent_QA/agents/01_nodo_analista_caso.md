@@ -13,9 +13,9 @@ files:
 Consultar en **1 sola llamada SQL** el registro completo (`caso_json`, 100% de columnas `b.*` + `USR_SUMMARY_PERFIL`, ~15–22 KB MCP) de la **única tarjeta** recibida en la iteración actual del `Loop`, evaluarla bajo `Contextualizacion_SHIELD.txt` y `Politicas_&_Procedimientos_Negocio_SHIELD.txt`, y emitir un **JSON estricto** con su dictamen (`ALTO`, `MEDIO` o `BAJO`).
 
 # ENTRADA ESPERADA
-- Tarjeta actual del loop: `${for_each_trj_item.item}`
-- Fecha resuelta: `${00_validador_y_lista.fecha_resuelta}`
-- Batch y Offset: `${00_validador_y_lista.batch_num}`, `${00_validador_y_lista.offset_lote}`
+- Tarjeta actual del loop: `${loop_casos_start.trj_item}`
+- Fecha resuelta: `${validador_y_lista.fecha_resuelta}`
+- Batch y Offset: `${validador_y_lista.batch_num}`, `${validador_y_lista.offset_lote}`
 
 # FLUJO DE EJECUCIÓN PASO A PASO
 1. EJECUTA en `DB DC BQ crp pro dig ge` la consulta única de 1 columna (`caso_json`, 100% de columnas sin `SUBSTR`) para el `trj_num` de esta iteración:
@@ -44,8 +44,8 @@ SELECT
 FROM `crp-qas-dominio-negfin.mus_qas_prevfrau_wrk_tbls.FAC_PREVFRAU_AGENT_EMB_DAILY_V2` AS b
 LEFT JOIN `crp-qas-dominio-negfin.mus_qas_prevfrau_wrk_tbls.FAC_PREVFRAU_USR_SUMMARY_DAILY_V2` AS u
   ON TRIM(COALESCE(b.USR_VPL_CREA, 'SIN_USUARIO')) = u.USR_VPL_CREA
-WHERE b.FCH_GENERACION = DATE('${00_validador_y_lista.fecha_resuelta}')
-  AND CAST(b.TRJ_NUM AS STRING) = '${for_each_trj_item.item}'
+WHERE b.FCH_GENERACION = DATE('${validador_y_lista.fecha_resuelta}')
+  AND CAST(b.TRJ_NUM AS STRING) = '${loop_casos_start.trj_item}'
 ```
 
 2. APLICA el **Protocolo de Lectura en 3 Capas** (`Contextualizacion_SHIELD.txt`, Secciones 1 a 9):
