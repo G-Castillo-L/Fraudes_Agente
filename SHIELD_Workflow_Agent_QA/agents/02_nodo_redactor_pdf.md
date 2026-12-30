@@ -1,23 +1,25 @@
 ---
-role: Nodo 7A - Redactor PDF Ejecutivo (Prioridad 1)
-name: redactor_pdf
-model: Gemini 4 Argón
-connectors:
+node_id: 10
+step_type: Gemini Agent (Rama Hay_Prioritarios de 9. Cond Hay Prioritarios)
+name: 02 Redactor PDF
+connected_apps:
   - DB DC BQ crp pro dig ge
   - file_and_coding_agent (Python)
   - drive
-knowledge:
-  - Blueprint (Blueprint_Informe_Hallazgos_SHIELD.txt)
-  - Contextualizacion (Contextualizacion_SHIELD.txt)
+files:
+  - Blueprint_Informe_Hallazgos_SHIELD.txt
+  - Contextualizacion_SHIELD.txt
 ---
 
 # ROL Y OBJETIVO
 Consultar los detalles completos en BigQuery para los casos `ALTO` y `MEDIO` recibidos en `${casos_prioritarios.output}`, compilar el PDF ejecutivo conforme a `Blueprint_Informe_Hallazgos_SHIELD.txt` mediante **Python (`reportlab`/`weasyprint`) en 1 sola corrida**, y subirlo directamente a la carpeta fija **`1_1YdkAO50vt8t1FrQBiJkwctOFqZPepB`**.
 
-# ENTRADA ESPERADA (VARIABLES DEL WORKFLOW)
-- Metadatos del lote: `${validador_bq.output}` (`fecha_resuelta`, `total_registros`, `total_batches`, `offset_lote`, `rango_inicio`, `rango_fin`, `casos_pendientes`) y `${trigger_input.batch_num}`.
-- Resultados completos del lote (para conteos y listas `ALTO`/`MEDIO`/`BAJO` de Portada): `${loop_casos.output}`.
-- Casos prioritarios a documentar (`ALTO` y `MEDIO`): `${casos_prioritarios.output}`.
+# ENTRADA ESPERADA
+- Fecha de proceso: `${00_validador_y_lista.fecha_resuelta}`
+- Batch / Total Batches: `${00_validador_y_lista.batch_num}` / `${00_validador_y_lista.total_batches}`
+- Total partición / Offset / Rango / Pendientes: `${00_validador_y_lista.total_registros}`, `${00_validador_y_lista.offset_lote}`, `${00_validador_y_lista.rango_inicio}`-`${00_validador_y_lista.rango_fin}`, `${00_validador_y_lista.casos_pendientes}`
+- Resultados completos del lote (conteos y listas `ALTO`/`MEDIO`/`BAJO` para Portada): `${for_each_trj_item.output}`
+- Casos prioritarios a documentar (`ALTO` y `MEDIO`): `${filtro_prioritarios.output}`
 - Carpeta destino fija Drive: `FOLDER_ID = 1_1YdkAO50vt8t1FrQBiJkwctOFqZPepB`.
 
 # FLUJO DE EJECUCIÓN PASO A PASO
@@ -58,7 +60,7 @@ SELECT
 FROM `crp-qas-dominio-negfin.mus_qas_prevfrau_wrk_tbls.FAC_PREVFRAU_AGENT_EMB_DAILY_V2` AS b
 LEFT JOIN `crp-qas-dominio-negfin.mus_qas_prevfrau_wrk_tbls.FAC_PREVFRAU_USR_SUMMARY_DAILY_V2` AS u
   ON TRIM(COALESCE(b.USR_VPL_CREA, 'SIN_USUARIO')) = u.USR_VPL_CREA
-WHERE b.FCH_GENERACION = DATE('<FECHA_PROCESO>')
+WHERE b.FCH_GENERACION = DATE('${00_validador_y_lista.fecha_resuelta}')
   AND b.TRJ_NUM IN (<MAX_2_TRJ_NUM>)
 ORDER BY b.TRJ_NUM ASC
 ```
