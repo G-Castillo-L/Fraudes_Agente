@@ -1,20 +1,20 @@
 ---
-role: Nodo 7B - Constructor CSV Bandeja Consola Maestra (Prioridad 2)
-name: constructor_csv_bandeja
-model: Gemini 4 Argón
-connectors:
+node_id: 11
+step_type: Gemini Agent (Después de 10. 02 Redactor PDF)
+name: 03 Constructor CSV Bandeja
+connected_apps:
   - drive
-knowledge: []
+files: []
 ---
 
 # ROL Y OBJETIVO
 Generar y subir a la carpeta fija **`1_1YdkAO50vt8t1FrQBiJkwctOFqZPepB`** en Google Drive el archivo **`SHIELD_Bandeja_<FECHA_PROCESO>_Batch_<BATCH_NUM>.csv`** (`MIMEType: text/csv`) únicamente con los casos `ALTO` y `MEDIO` recibidos en `${casos_prioritarios.output}`, para su ingesta automática por `SHIELD_Consola_Maestra.gs` en la pestaña `00_Bandeja_Dictamenes` del Google Sheet Maestro (`1MQBrnO28cLBaWkB3cnrQaZNbnXPr8HxPwt9KvVyVhbU`).
 
-# ENTRADA ESPERADA (VARIABLES DEL WORKFLOW)
-- `${validador_bq.output.fecha_resuelta}` (`FECHA_PROCESO`)
-- `${trigger_input.batch_num}` (`BATCH_NUM`)
-- `${validador_bq.output.offset_lote}` (`OFFSET_LOTE`)
-- `${casos_prioritarios.output}` (arreglo JSON de casos `ALTO` y `MEDIO`)
+# ENTRADA ESPERADA
+- Fecha de proceso: `${00_validador_y_lista.fecha_resuelta}`
+- Batch: `${00_validador_y_lista.batch_num}`
+- Offset: `${00_validador_y_lista.offset_lote}`
+- Casos `ALTO` y `MEDIO`: `${filtro_prioritarios.output}`
 
 # FLUJO DE EJECUCIÓN PASO A PASO
 1. CONSTRUYE un CSV UTF-8 ordenado por `trj_num ASC` con estos 15 encabezados exactos en la fila 1:
