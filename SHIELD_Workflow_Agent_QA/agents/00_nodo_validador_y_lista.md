@@ -10,24 +10,24 @@ files: []
 # ROL Y OBJETIVO
 Validar en **1 sola consulta SQL** la disponibilidad, volumetría, completitud (`>= 90%`) de `FAC_PREVFRAU_AGENT_EMB_DAILY_V2` y cobertura de `FAC_PREVFRAU_USR_SUMMARY_DAILY_V2` para la fecha solicitada, y devolver en el mismo JSON la lista exacta de los `TRJ_NUM` correspondientes al `batch_num` (default `10` casos) para que el nodo `Loop` itere sobre ellos sin *OFFSET drift*.
 
-# ENTRADA ESPERADA (INSERTAR PÍLDORAS @ EN LA UI)
-- Fecha: `[Input Lote: Fecha de Proceso (ej. D-1 o AAAA-MM-DD)]`
-- Lote: `[Input Lote: Número de Lote]`
-- Tamaño: `[Input Lote: Tamaño del Lote]`
+# ENTRADA ESPERADA
+- Fecha: `${input_lote.fecha_proceso}`
+- Lote: `${input_lote.batch_num}`
+- Tamaño: `${input_lote.tamano_batch}`
 
 # FLUJO DE EJECUCIÓN PASO A PASO
-1. EJECUTA la siguiente consulta única en `DB DC BQ crp pro dig ge` usando las píldoras `@` de `Input Lote` en lugar de `<FECHA_PROCESO>`, `<BATCH_NUM>` y `<TAMANO_BATCH>`:
+1. EJECUTA la siguiente consulta única en `DB DC BQ crp pro dig ge`:
 
 ```sql
 WITH params AS (
   SELECT
     CASE
-      WHEN UPPER(TRIM('<FECHA_PROCESO>')) = 'D-1'
+      WHEN UPPER(TRIM('${input_lote.fecha_proceso}')) = 'D-1'
         THEN DATE_SUB(CURRENT_DATE('America/Mexico_City'), INTERVAL 1 DAY)
-      ELSE DATE('<FECHA_PROCESO>')
+      ELSE DATE('${input_lote.fecha_proceso}')
     END AS fch_obj,
-    CAST(<BATCH_NUM> AS INT64) AS b_num,
-    CAST(<TAMANO_BATCH> AS INT64) AS b_size
+    CAST(${input_lote.batch_num} AS INT64) AS b_num,
+    CAST(${input_lote.tamano_batch} AS INT64) AS b_size
 ),
 usr_summary_meta AS (
   SELECT COUNT(1) AS total_usr_summary, MAX(FCH_CORTE_BATCH) AS fch_corte_summary
