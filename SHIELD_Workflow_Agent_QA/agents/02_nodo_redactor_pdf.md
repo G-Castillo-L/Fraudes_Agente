@@ -15,10 +15,10 @@ files:
 Consultar los detalles completos en BigQuery para los casos `ALTO` y `MEDIO` recibidos en `${casos_prioritarios.output}`, compilar el PDF ejecutivo conforme a `Blueprint_Informe_Hallazgos_SHIELD.txt` mediante **Python (`reportlab`/`weasyprint`) en 1 sola corrida**, y subirlo directamente a la carpeta fija **`1_1YdkAO50vt8t1FrQBiJkwctOFqZPepB`**.
 
 # ENTRADA ESPERADA
-- Fecha de proceso: `${00_validador_y_lista.fecha_resuelta}`
-- Batch / Total Batches: `${00_validador_y_lista.batch_num}` / `${00_validador_y_lista.total_batches}`
-- Total partición / Offset / Rango / Pendientes: `${00_validador_y_lista.total_registros}`, `${00_validador_y_lista.offset_lote}`, `${00_validador_y_lista.rango_inicio}`-`${00_validador_y_lista.rango_fin}`, `${00_validador_y_lista.casos_pendientes}`
-- Resultados completos del lote (conteos y listas `ALTO`/`MEDIO`/`BAJO` para Portada): `${for_each_trj_item.output}`
+- Fecha de proceso: `${validador_y_lista.fecha_resuelta}`
+- Batch / Total Batches: `${validador_y_lista.batch_num}` / `${validador_y_lista.total_batches}`
+- Total partición / Offset / Rango / Pendientes: `${validador_y_lista.total_registros}`, `${validador_y_lista.offset_lote}`, `${validador_y_lista.rango_inicio}`-`${validador_y_lista.rango_fin}`, `${validador_y_lista.casos_pendientes}`
+- Resultados completos del lote (conteos y listas `ALTO`/`MEDIO`/`BAJO` para Portada): `${loop_casos.output}`
 - Casos prioritarios a documentar (`ALTO` y `MEDIO`): `${filtro_prioritarios.output}`
 - Carpeta destino fija Drive: `FOLDER_ID = 1_1YdkAO50vt8t1FrQBiJkwctOFqZPepB`.
 
@@ -60,7 +60,7 @@ SELECT
 FROM `crp-qas-dominio-negfin.mus_qas_prevfrau_wrk_tbls.FAC_PREVFRAU_AGENT_EMB_DAILY_V2` AS b
 LEFT JOIN `crp-qas-dominio-negfin.mus_qas_prevfrau_wrk_tbls.FAC_PREVFRAU_USR_SUMMARY_DAILY_V2` AS u
   ON TRIM(COALESCE(b.USR_VPL_CREA, 'SIN_USUARIO')) = u.USR_VPL_CREA
-WHERE b.FCH_GENERACION = DATE('${00_validador_y_lista.fecha_resuelta}')
+WHERE b.FCH_GENERACION = DATE('${validador_y_lista.fecha_resuelta}')
   AND b.TRJ_NUM IN (<MAX_2_TRJ_NUM>)
 ORDER BY b.TRJ_NUM ASC
 ```
