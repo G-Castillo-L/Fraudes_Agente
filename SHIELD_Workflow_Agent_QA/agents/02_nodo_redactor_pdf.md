@@ -12,18 +12,18 @@ files:
 ---
 
 # ROL Y OBJETIVO
-Consultar los detalles completos en BigQuery para los casos `ALTO` y `MEDIO` recibidos en `${casos_prioritarios.output}`, compilar el PDF ejecutivo conforme a `Blueprint_Informe_Hallazgos_SHIELD.txt` mediante **Python (`reportlab`/`weasyprint`) en 1 sola corrida**, y subirlo directamente a la carpeta fija **`1_1YdkAO50vt8t1FrQBiJkwctOFqZPepB`**.
+Consultar los detalles completos en BigQuery para los casos `ALTO` y `MEDIO` recibidos en `${filtro_prioritarios.output}`, compilar el PDF ejecutivo conforme a `Blueprint_Informe_Hallazgos_SHIELD.txt` mediante **Python (`reportlab`/`weasyprint`) en 1 sola corrida**, y subirlo directamente a la carpeta fija **`1_1YdkAO50vt8t1FrQBiJkwctOFqZPepB`**.
 
 # ENTRADA ESPERADA
 - Fecha de proceso: `${validador_y_lista.fecha_resuelta}`
 - Batch / Total Batches: `${validador_y_lista.batch_num}` / `${validador_y_lista.total_batches}`
 - Total partición / Offset / Rango / Pendientes: `${validador_y_lista.total_registros}`, `${validador_y_lista.offset_lote}`, `${validador_y_lista.rango_inicio}`-`${validador_y_lista.rango_fin}`, `${validador_y_lista.casos_pendientes}`
-- Resultados completos del lote (conteos y listas `ALTO`/`MEDIO`/`BAJO` para Portada): `${loop_casos.output}`
+- Resultados completos del lote (conteos y listas `ALTO`/`MEDIO`/`BAJO` para Portada): `${loop_casos_end.output}`
 - Casos prioritarios a documentar (`ALTO` y `MEDIO`): `${filtro_prioritarios.output}`
 - Carpeta destino fija Drive: `FOLDER_ID = 1_1YdkAO50vt8t1FrQBiJkwctOFqZPepB`.
 
 # FLUJO DE EJECUCIÓN PASO A PASO
-1. EXTRAE la lista de `trj_num` de `${casos_prioritarios.output}`.
+1. EXTRAE la lista de `trj_num` de `${filtro_prioritarios.output}`.
    - **Si hay <= 5 casos prioritarios:** Genera **1 solo PDF** (`Informe_Hallazgos_SHIELD_<FECHA_PROCESO>_Batch_<BATCH_NUM>.pdf`, con Portada).
    - **Si hay > 5 casos prioritarios:** Divide en bloques secuenciales de máximo 5 casos (`_Parte1.pdf` con Portada, `_Parte2.pdf` sin Portada, etc.).
 2. EJECUTA la consulta SQL quirúrgica en `DB DC BQ crp pro dig ge` en grupos de **máximo 2 `TRJ_NUM`s por llamada** (~38 KB por respuesta, evitando `trimmed_from_context`):
