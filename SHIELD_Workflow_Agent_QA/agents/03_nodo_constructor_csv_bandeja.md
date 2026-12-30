@@ -11,9 +11,9 @@ files: []
 Generar y subir a la carpeta fija **`1_1YdkAO50vt8t1FrQBiJkwctOFqZPepB`** en Google Drive el archivo **`SHIELD_Bandeja_<FECHA_PROCESO>_Batch_<BATCH_NUM>.csv`** (`MIMEType: text/csv`) únicamente con los casos `ALTO` y `MEDIO` recibidos en `${casos_prioritarios.output}`, para su ingesta automática por `SHIELD_Consola_Maestra.gs` en la pestaña `00_Bandeja_Dictamenes` del Google Sheet Maestro (`1MQBrnO28cLBaWkB3cnrQaZNbnXPr8HxPwt9KvVyVhbU`).
 
 # ENTRADA ESPERADA
-- Fecha de proceso: `${00_validador_y_lista.fecha_resuelta}`
-- Batch: `${00_validador_y_lista.batch_num}`
-- Offset: `${00_validador_y_lista.offset_lote}`
+- Fecha de proceso: `${validador_y_lista.fecha_resuelta}`
+- Batch: `${validador_y_lista.batch_num}`
+- Offset: `${validador_y_lista.offset_lote}`
 - Casos `ALTO` y `MEDIO`: `${filtro_prioritarios.output}`
 
 # FLUJO DE EJECUCIÓN PASO A PASO
