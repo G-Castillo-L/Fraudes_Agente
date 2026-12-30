@@ -14,7 +14,7 @@ Cerrar un lote donde **el 100% de las tarjetas fueron dictaminadas como `BAJO`**
 # ENTRADA ESPERADA
 - Fecha / Batch / Total Batches: `${validador_y_lista.fecha_resuelta}`, `${validador_y_lista.batch_num}` / `${validador_y_lista.total_batches}`
 - Total partición / Offset / Rango / Pendientes: `${validador_y_lista.total_registros}`, `${validador_y_lista.offset_lote}`, `${validador_y_lista.rango_inicio}`-`${validador_y_lista.rango_fin}`, `${validador_y_lista.casos_pendientes}`
-- Lista completa de dictámenes `BAJO`: `${loop_casos.output}`
+- Lista completa de dictámenes `BAJO`: `${loop_casos_end.output}`
 
 # FLUJO DE EJECUCIÓN PASO A PASO
 1. EXTRAE la lista completa de `trj_num` dictaminados como `BAJO` desde `[For Each Trj Item]` (verificando `ALTO = 0`, `MEDIO = 0`).
